@@ -18,6 +18,32 @@ service cloud.firestore {
     match /plays/{id}    { allow read: if true; allow write: if isEditor(); }
     match /pictures/{id} { allow read: if true; allow write: if isEditor(); }
 
+    // Box pictures people share. The first one for a game wins; only editors can
+    // replace or remove one. covers has the picture, coverlist the index.
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    match /coverlist/{game} {
+      allow read: if true;
+      allow create, update: if signedIn()
+        && (isEditor() || ((resource == null || resource.data.get('gone', false) == true) && existsAfter(/databases/$(database)/documents/covers/$(game))))
+        && game.matches('[a-z0-9-]{1,80}')
+        && request.resource.data.keys().hasOnly(['name', 'tint', 'by', 'at', 'gone'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.tint is string && request.resource.data.tint.size() <= 7
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time;
+      allow delete: if isEditor();
+    }
+    match /covers/{game} {
+      allow get: if true;
+      allow create, update: if signedIn() && (isEditor() || resource == null)
+        && game.matches('[a-z0-9-]{1,80}')
+        && request.resource.data.keys().hasOnly(['data'])
+        && request.resource.data.data is string && request.resource.data.data.size() <= 400000
+        && request.resource.data.data.matches('data:image/(webp|png|jpeg);base64,.*')
+        && getAfter(/databases/$(database)/documents/coverlist/$(game)).data.by == request.auth.uid;
+      allow delete: if isEditor();
+    }
+
     // A person's own shelf: only they can see or change it
     match /shelves/{uid}/{kind}/{id} {
       function isOwner() {

@@ -4,6 +4,8 @@ A phone-first board game tracker: wins, records, history and real scoring for ea
 
 Live at **https://games.austin-napierski.com**. Anyone can look at the host's shelf, and only editors can change it. Anyone else who signs in with Google gets a private shelf of their own.
 
+New visitors get a landing page where they can search for games before signing in. A box picture added for a listed game shows for everyone (`covers` and `coverlist` in Firestore). Editors can see, add and remove those under **Box pictures** in the account menu.
+
 | Path | What it is |
 |---|---|
 | `site/` | The whole site. Every push to `main` puts it on GitHub Pages |
