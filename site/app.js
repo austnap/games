@@ -355,7 +355,8 @@
     else if (p.end) x.verb = null, x.line = p.end;
     Reveal.run({ ...x, play: p, game: game(p.game), by, pic: pic(game(p.game)), tint: tone(game(p.game)), impact: Stats.impact(before, st, p.id), auto, onEnd: () => { if (!auto && view === 'game') Motion.gameIn($('v-game')); }, onRematch: () => openLog(p.game) }); }
 
-  function route() { const h = location.hash.slice(1); view = h.startsWith('g-') ? 'game' : h === 'players' || h === 'stats' ? h : 'games'; gid = view === 'game' ? h.slice(2) : null; document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + view); document.querySelectorAll('#nav a').forEach(a => a.hash === (view === 'game' ? '#games' : '#' + view) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); paint(); }
+  const STATS = false; // the stats page is off until there are plays to build it around; it also needs its link back in index.html
+  function route() { const h = location.hash.slice(1); view = h.startsWith('g-') ? 'game' : h === 'players' || h === 'stats' && STATS ? h : 'games'; gid = view === 'game' ? h.slice(2) : null; document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + view); document.querySelectorAll('#nav a').forEach(a => a.hash === (view === 'game' ? '#games' : '#' + view) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); paint(); }
   let from = 0; addEventListener('hashchange', () => {
     const was = view, wasG = gid, next = location.hash.startsWith('#g-') ? location.hash.slice(3) : null, tile = id => [...$('wall').querySelectorAll('[data-g]')].find(e => e.dataset.g === id)?.querySelector('.pic,.nopic');
     const start = (was === 'games' && next ? tile(next) : was === 'game' && !next ? $('v-game').querySelector('.gh .pic,.gh .nopic') : null)?.getBoundingClientRect(); if (was === 'games') from = scrollY;
