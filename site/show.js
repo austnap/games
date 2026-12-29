@@ -60,7 +60,7 @@ const Reveal = (() => {
     const best = winS[0], num = s => typeof s?.score === 'number', loseS = play.sides.filter(s => !s.win), low = game.scoring === 'low';
     const second = loseS.filter(num).sort((a, b) => low ? a.score - b.score : b.score - a.score)[0];
     const line = o.line ? o.line : lost ? `${list(W.map(p => p.name))} lost to ${game.name}` : game.mode === 'coop' ? `Beat ${game.name} together` :
-      (winS.length > 1 ? `Tied at the top of ${game.name}` : o.verb ? o.verb[W.length > 1 ? 1 : 0].replace(/^./, c => c.toUpperCase()) : `${W.length > 1 ? 'Win' : 'Wins'} ${game.name}`) + (num(best) ? second ? `, ${best.score} to ${second.score}` : ` with ${best.score}` : '');
+      (winS.length > 1 && !o.many ? `Tied at the top of ${game.name}` : o.verb ? o.verb[W.length > 1 ? 1 : 0].replace(/^./, c => c.toUpperCase()) : `${W.length > 1 ? 'Win' : 'Wins'} ${game.name}`) + (num(best) ? second ? `, ${best.score.toLocaleString()} to ${second.score.toLocaleString()}` : ` with ${best.score.toLocaleString()}` : '');
     const alt = W[1] && !lost ? col(W[1])[1] : '#fff';
     box.style.cssText = F ? `--p:${F[0]};--o:${F[1]};--p2:${F[1] === '#fff' ? '#1d1420' : '#fff'}` : pv(lead);
     const kind = o.kind ?? (slow ? Math.floor(Math.random() * 3) : 0), B = o.pic && slow ? 1050 : 0, mix = ['#fff', '#1d1420', hex];

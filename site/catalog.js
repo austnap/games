@@ -36,6 +36,7 @@ Twilight Struggle|n|2|120-180|Card game, Area control|The US and USSR struggle f
 Lost Cities|h|2|30|Card game, Hand management|Start expeditions you can afford to finish.|dune
 Terra Mystica|h|2-5|60-150|Area control, Engine building|Fantasy peoples reshape the land to settle it.|hex
 Betrayal at House on the Hill|T|3-6|60|Exploration, Co-op|Explore a haunted house until someone turns traitor.|ghost
+The Crew: Mission Deep Sea|c|2-5|20|Co-op, Trick taking|Win the right tricks together with almost no talking.|fish
 The Crew: Quest for Planet Nine|c|2-5|20|Co-op, Trick taking|Win the right tricks together on a trip through space.|rocket
 Sagrada|h|1-4|30-45|Dice, Drafting|Draft bright dice to build a stained glass window.|tile
 Takenoko|h|2-4|45|Tile laying, Set collection|Grow bamboo and keep a hungry panda happy.|leaf

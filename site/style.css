@@ -246,3 +246,4 @@ button,a,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 @media(max-width:620px){#v-stats .fc{min-height:182px}#v-stats .fc b{font-size:16px;max-width:66%}#v-stats .fc .pic{width:54px;height:62px;right:6px}.fc strong.lo{font-size:33px;line-height:1.5}.tower{height:190px}.du{grid-template-columns:minmax(0,1fr);justify-items:center;flex-basis:50%!important;padding:18px 6px 20px}.du:last-child .mp{order:0}}
 @media(max-width:350px){.fc strong.lo{font-size:26px;line-height:1.5}#v-stats .fc b{font-size:15px}}
 @media(max-width:350px){.sh1 strong{font-size:74px}#v-stats .fc .mp{width:62px;height:62px}}
+.sr.cash label{grid-template-columns:minmax(0,1fr) 138px}.sr.cash input{font-size:20px;appearance:textfield;-moz-appearance:textfield}.sr.cash input::-webkit-inner-spin-button{display:none}
