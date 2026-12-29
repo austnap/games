@@ -71,6 +71,7 @@ const Themes = (() => {
     'decrypto': { m: 'lock', v: ['cracks the code', 'crack the code'], t: 'cracked it', end: { any: ['2 interceptions', 'The others slipped twice'] } },
     'poetry-for-neanderthals': { m: 'club', v: ['talks good', 'talk good'], t: 'talk good' },
     'wavelength': { m: 'dial', v: ['reads minds', 'read minds'], t: 'read minds' },
+    'uno': { m: 'cards', v: ['plays the last card', 'play the last card'] },
     'anomia': { m: 'bubble', v: ['blurts it out first', 'blurt it out first'], u: 'cards' },
     'monopoly-deal': { m: 'house', v: ['closes the deal', 'close the deal'] },
     'sheriff-of-nottingham': { m: 'sack', v: ['fools the sheriff', 'fool the sheriff'], u: 'gold', c: ['#4f9d2f', '#d92f26', '#e0a92b', '#7b3fa0'] },
