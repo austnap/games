@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
       - run: echo "games.austin-napierski.com" > site/CNAME
+      # Stamp our own files with the commit, so a cached page never runs with newer code
+      - run: sed -i -E 's/(src|href)="([a-z-]+\.(js|css))"/\1="\2?v='"${GITHUB_SHA::8}"'"/' site/index.html && grep -c "?v=" site/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
