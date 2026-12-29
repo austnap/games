@@ -21,7 +21,7 @@ const Stage = (() => {
   };
   const paint = c => new T.MeshPhysicalMaterial({ color: c, roughness: .42, clearcoat: .55, clearcoatRoughness: .3 });
   const piece = (color, kind) => {
-    const k = Meeple.any(kind), K = Meeple.kinds[k], m = new T.Mesh(bodyGeo(k), paint(color)); m.castShadow = m.receiveShadow = true; m.userData.top = Y(K.top) + .06;
+    const k = Meeple.any(kind), K = Meeple.kinds[k], m = window.Pieces ? Pieces.piece(color, k) : new T.Mesh(bodyGeo(k), paint(color)); m.castShadow = m.receiveShadow = true; m.userData.top = Y(K.top) + .06; if (window.Pieces) return m;
     if (!K.plain) K.feat.forEach(([s, c, o], i) => {
       const f = new T.Mesh(geos3[k + i] ||= new T.ShapeGeometry(outline(s), 14), mats3[c + o] ||= new T.MeshStandardMaterial({ color: c, roughness: .5, transparent: o < 1, opacity: o, depthWrite: o === 1, side: T.DoubleSide }));
       f.position.set(0, .035, .303 + i * .0025); f.renderOrder = i; f.receiveShadow = true; m.add(f);
@@ -98,8 +98,8 @@ const Stage = (() => {
       show.forEach((d, i) => {
         let it = items.get(d.id), fresh = !it;
         if (fresh) { it = make(d); items.set(d.id, it); it.y = 7 + i * .8; it.x = (slots[i] + shift) * 2.12; it.delay = first ? .15 + (n - 1 - i) * .16 : 0; }
-        const changed = it.d.name !== d.name || it.d.sub !== d.sub || it.d.rank !== d.rank; if (it.d.kind !== d.kind) { g3(it, d); } it.d = d;
-        if (changed || fresh) face(it); it.m.material.color.set(d.hex);
+        const changed = it.d.name !== d.name || it.d.sub !== d.sub || it.d.rank !== d.rank; if (it.d.kind !== d.kind || it.d.hex !== d.hex) g3(it, d); it.d = d;
+        if (changed || fresh) face(it);
         it.tx = (slots[i] + shift) * 2.12; it.th = i === 0 ? 2.7 : 1.55 + .85 * (d.v - low) / span; it.crown = d.rank === 1;
       });
       order = show.map(d => items.get(d.id));

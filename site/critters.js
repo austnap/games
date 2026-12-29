@@ -66,6 +66,8 @@ const Meeple = (() => {
   const el = (s, x = '') => typeof s === 'string' ? `<path d="${s}"${x}/>` : s[0] === 'e' ? `<ellipse cx="${R(s[1])}" cy="${R(s[2])}" rx="${R(s[3])}" ry="${R(s[4])}"${s[5] ? ` transform="rotate(${R(s[5] * 180 / Math.PI)} ${R(s[1])} ${R(s[2])})"` : ''}${x}/>` : `<path d="M${limb(s).map(p => R(p[0]) + ' ' + R(p[1])).join('L')}Z"${x}/>`;
   const made = {}, art = k => made[k] ||= { b: kinds[k].body.map(s => el(s)).join(''), f: kinds[k].feat.map(([s, c, o]) => el(s, ` fill="${c}"${o < 1 ? ` opacity="${o}"` : ''}`)).join('') };
   const has = k => Object.hasOwn(kinds, k) && !kinds[k].prop ? k : 'meeple', any = k => Object.hasOwn(kinds, k) ? k : 'meeple';
-  const svg = (fill, kind) => { const k = any(kind), a = art(k); return `<svg class="mp ${k === 'meeple' ? 'pl' : ''}" viewBox="0 0 100 100" aria-hidden="true"><g fill="${fill}">${a.b}</g><g>${a.f}</g></svg>`; };
+  // Ready-made 3D pictures, one for each piece and player color. Anything else falls back to the flat drawing.
+  const TINT = { '#d92f26': 'red', '#1f5bd8': 'blue', '#ffc61a': 'yellow', '#ffc21a': 'yellow', '#17814a': 'green', '#7a39c4': 'purple', '#f58220': 'orange', '#f27aae': 'pink', '#0b7f8c': 'teal', '#e8dfd0': 'bone', '#3a2f3d': 'black', '#4fb3e8': 'sky', '#ff7a66': 'coral', '#a3cf2b': 'lime', '#8a5230': 'brown', '#6f7b8a': 'slate', '#fff': 'white', '#1d1420': 'ink' };
+  const svg = (fill, kind) => { const k = any(kind); if (TINT[fill] && !kinds[k].prop) return `<svg class="mp s3" viewBox="0 0 100 100" aria-hidden="true"><image href="${window.PIECE_ART?.[k + '-' + TINT[fill]] || `pieces/${k}-${TINT[fill]}.webp`}" width="100" height="100"/></svg>`; const a = art(k); return `<svg class="mp ${k === 'meeple' ? 'pl' : ''}" viewBox="0 0 100 100" aria-hidden="true"><g fill="${fill}">${a.b}</g><g>${a.f}</g></svg>`; };
   return { kinds, has, any, limb, svg, d };
 })();
