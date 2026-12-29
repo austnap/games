@@ -38,7 +38,7 @@
     for (const k of ['players', 'games', 'plays']) db.collection(k).onSnapshot(snap => {
       const old = new Set(S[k].map(x => x.id)), before = st, was = mode === 'live';
       const all = snap.docs.map(d => { const c = clean[k](d.data() || {}); return c && { ...c, id: d.id }; }).filter(Boolean); S = { ...S, [k]: all.filter(x => !x.off), ...(k === 'games' ? { lib: all.filter(x => x.off) } : {}) }; got[k] = true;
-      if (!(got.players && got.games && got.plays)) return; clearTimeout(late); mode = 'live'; refresh();
+      if (!(got.players && got.games && got.plays)) return; clearTimeout(late); { const boot = mode !== 'live'; mode = 'live'; refresh(); if (boot && view === 'stats') statsIn(); }
       if (!greeted && window.HL?.me && !S.players.length && !S.games.length && !S.plays.length) put('players', { id: 'p-me', first: HL.me.first, last: HL.me.last, nick: '', kind: 'meeple', color: 'red' }).catch(() => {}); greeted = true;
     }, () => { clearTimeout(late); toast('Lost the connection. Reload to see new games.'); });
   }
@@ -49,7 +49,7 @@
   function paint() {
     if (mode === 'loading') return; const top = st.ranked.find(p => p.wins), lead = top && by(top.id), r = document.documentElement.style;
     r.setProperty('--c', lead ? col(lead)[1] : '#d92f26'); r.setProperty('--on', lead ? col(lead)[2] : '#fff'); r.setProperty('--c-ink', lead && col(lead)[2] !== '#fff' ? '#fff' : '#1d1420');
-    $('brandmark').innerHTML = Meeple.svg('currentColor'); if (view === 'games') { welcome(); wall(); } if (view === 'game') gamePage(); if (view === 'players') players(lead, top);
+    $('brandmark').innerHTML = Meeple.svg('currentColor'); if (view === 'games') { welcome(); wall(); } if (view === 'game') gamePage(); if (view === 'players') players(lead, top); if (view === 'stats') statsPage();
   }
   const facts2 = g => { const i = Themes.info(g); return [i.who && `${esc(i.who)} players`, i.mins && `${esc(i.mins)} min`].filter(Boolean).map(t => `<span>${t}</span>`).join(''); };
   // The shelf at the top: a few boxes, with the players standing around them
@@ -100,7 +100,7 @@
     const pod = st.order.slice(0, 5).map(p => ({ id: p.id, name: by(p.id).name, hex: col(by(p.id))[1], kind: by(p.id).kind, rank: p.rank, v: p.wins, sub: n1(p.wins, 'win') }));
     if (Stage.ok && !stage) { stage = Stage.podium($('podium'), person); window.stage = stage; }
     if (stage) stage.set(pod); else { $('podium').hidden = true; $('flat').hidden = false; $('flat').innerHTML = pod.slice(0, 3).map(p => Meeple.svg(lead && p.hex === col(lead)[1] ? col(lead)[2] : p.hex, p.kind)).join(''); }
-    if (!replaying) race(); $('replay').hidden = st.sorted.length < 3; const f = facts(); $('factband').hidden = !f; $('facts').innerHTML = f;
+    if (!replaying) race(); $('replay').hidden = st.sorted.length < 3;
   }
   const rowH = () => innerWidth <= 620 ? 72 : 76;
   function race(snap) { // snap: { id: wins so far } while replaying
@@ -127,15 +127,52 @@
 
   // Fun stats
   const rules = () => { const r = {}; for (const g of S.games) if (g.mode !== 'coop') { const c = Stats.gameInfo(st, g).champs; if (c.length === 1) (r[c[0]] ||= []).push(g); } return r; };
-  function facts() {
-    const a = st.ranked, f = [], add = (v, l, id) => f.push(`<div class="fc" style="${pv(by(id))}"><div><strong class="num">${esc(v)}</strong>${esc(l)}</div><b>${say(by(id).name)}</b>${Meeple.svg('#000', by(id).kind)}</div>`), max = (l, k) => l.slice().sort((x, y) => k(y) - k(x))[0];
-    const hot = max(a, p => p.streak), cold = max(a, p => -p.streak), pct = max(a.filter(p => p.comp >= 3), p => p.wins / p.comp), r = Object.entries(rules()).sort((x, y) => y[1].length - x[1].length)[0], long = max(a, p => p.best);
-    if (hot?.streak > 1) add(hot.streak, 'wins in a row', hot.id); if (pct?.wins) add(Math.round(pct.wins / pct.comp * 100) + '%', 'win rate', pct.id); if (r) add(r[1].length, r[1].length === 1 ? 'game ruled' : 'games ruled', r[0]);
-    if (cold?.streak < -2) add(-cold.streak, 'losses in a row', cold.id); if (long?.best > 2 && long !== hot) add(long.best, 'longest streak ever', long.id);
-    const night = st.records['all:night']; if (night) add(night.num, 'wins in one night', night.holders[0]);
-    const mp = max(S.games, g => S.plays.filter(p => p.game === g.id).length), n = mp ? S.plays.filter(p => p.game === mp.id).length : 0; if (n > 1) f.push(`<div class="fc" style="--p:${tone(mp)};--o:${ink(tone(mp))}"><div><strong class="num">${n}</strong>times played</div><b>${esc(mp.name)}</b>${src(mp) ? pic(mp) : ''}</div>`);
-    return f.slice(0, 6).join('');
+  function facts(F) {
+    const a = st.ranked, f = [], max = (l, k) => l.slice().sort((x, y) => k(y) - k(x))[0], put = (css, v, l, who, art, go) => f.push(`<button type="button" class="fc" style="${css}" ${go}><div><strong class="num${String(v).length > 4 ? ' lo' : ''}"${/^\d+$/.test(v) ? ' data-n' : ''}>${esc(v)}</strong>${esc(l)}</div><b>${who}</b>${art}</button>`);
+    const one = (v, l, id) => by(id) && put(pv(by(id)), v, l, say(by(id).name), Meeple.svg('#000', by(id).kind), `data-who="${esc(id)}"`), box = (v, l, g) => g && put(`--p:${tone(g)};--o:${ink(tone(g))}`, v, l, esc(g.name), src(g) ? pic(g) : Themes.art(Themes.of(g).m, ink(tone(g))), `data-g="${esc(g.id)}"`);
+    const hot = max(a, p => p.streak), cold = max(a, p => -p.streak), pct = max(a.filter(p => p.comp >= 3), p => p.wins / p.comp), long = max(a, p => p.best), night = st.records['all:night'];
+    if (hot?.streak > 1) one(hot.streak, 'wins in a row', hot.id); if (F.duo) { const [x, y] = F.duo.ids.map(by); if (x && y) put(pv(x), F.duo.n, 'wins as a team', say(list([x.name, y.name])), Meeple.svg('#000', x.kind), `data-who="${esc(x.id)}"`); }
+    if (F.group) box(`${F.group.score}/${F.group.max}`, 'best together', game(F.group.game)); if (F.tight) box(F.tight.line.replace(' to ', '-'), 'closest finish', game(F.tight.game));
+    if (F.giant) one(F.giant.n, `times beating ${by(F.lead)?.name}`, F.giant.id); if (pct?.wins) one(Math.round(pct.wins / pct.comp * 100) + '%', 'win rate', pct.id); if (F.second) one(F.second.n, 'second places', F.second.id); if (F.first) one(F.first.n, 'wins on the first try', F.first.id);
+    if (F.blow && F.blow.play !== F.tight?.play) box(F.blow.line.replace(' to ', '-'), 'biggest blowout', game(F.blow.game)); if (night) one(night.num, 'wins in one night', night.holders[0]); if (cold?.streak < -2) one(-cold.streak, 'losses in a row', cold.id); if (long?.best > 2 && long !== hot) one(long.best, 'longest streak ever', long.id);
+    const top = max(S.games, g => st.sorted.filter(p => p.game === g.id).length), n = top ? st.sorted.filter(p => p.game === top.id).length : 0; if (n > 1) box(n, 'times played', top);
+    // These come from the shelf itself, so there's something here from day one
+    const nums = v => (String(v).match(/\d+/g) || []).map(Number), long2 = g => { const m = nums(Themes.info(g).mins); return m.length ? m.reduce((x, y) => x + y) / m.length : 0; }, crowd = g => Math.max(0, ...nums(Themes.info(g).who));
+    if (S.games.length > 4) { const h = Math.round(S.games.reduce((t, g) => t + long2(g), 0) / 60), big = max(S.games, crowd), slow = max(S.games, long2), tc = {}; S.games.forEach(g => (g.types || []).forEach(t => tc[t] = (tc[t] || 0) + 1)); const t = Object.entries(tc).sort((x, y) => y[1] - x[1])[0], plain = '--p:var(--ink);--o:var(--bg)';
+      if (h > 1) put(plain, h, 'hours to play it all once', 'The whole shelf', '', 'data-go'); if (t?.[1] > 1) put(plain, t[1], `${t[0].toLowerCase()} games`, 'Our favorite kind', '', `data-kind="${esc(t[0])}"`); if (crowd(big) > 4) box(crowd(big), 'people can play', big); if (long2(slow) > 60) box(Themes.info(slow).mins, 'minutes, our longest', slow); }
+    return f.join('');
   }
+  // Stats page: a tower of every play, head to head, crowns, and what hasn't been opened
+  let duel = null, statKey = '';
+  function statsPage() {
+    const F = Stats.fun(st, S.games), P = st.ranked.map(p => by(p.id)).filter(Boolean), V = $('v-stats'), n = st.sorted.length, key = JSON.stringify([S.games.map(g => [g.id, g.name, g.box, g.who, g.mins]), S.players, S.plays]); if (key === statKey) return; statKey = key;
+    const now = new Date(), months = [...Array(innerWidth < 620 ? 6 : 12)].map((_, i, a) => new Date(now.getFullYear(), now.getMonth() - (a.length - 1 - i), 1)), col2 = months.map(m => st.sorted.filter(x => { const d = new Date(x.at); return d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear(); })), tall = Math.max(6, ...col2.map(c => c.length));
+    const R = rules(), crowns = Object.entries(R).flatMap(([id, gs]) => gs.map(g => ({ p: by(id), g, n: Stats.gameInfo(st, g).top }))).filter(c => c.p).sort((a, b) => b.n - a.n || a.g.name.localeCompare(b.g.name));
+    if (!duel || !by(duel.a) || !by(duel.b)) duel = P.length > 1 ? { a: F.rivals?.[0] || P[0].id, b: F.rivals?.[1] || P[1].id, on: 'a' } : null; const cards = facts(F), fresh = F.fresh.filter(src).concat(F.fresh.filter(g => !src(g)));
+    V.innerHTML = `<div class="sh1"><h1><strong class="num" data-n>${n}</strong><span>${n === 1 ? 'game played' : 'games played'}</span></h1><div class="tower" style="--tall:${tall}">${months.map((m, i) => `<div><div class="bs">${col2[i].map(x => { const g = game(x.game); return `<button type="button" class="bk" style="${tv(g)}" data-g="${esc(g.id)}" aria-label="${esc(g.name)}, ${day(x.at)}"></button>`; }).join('')}</div><span>${m.toLocaleDateString(undefined, { month: 'short' })}</span></div>`).join('')}</div></div>
+      ${duel ? `<div class="band"><h2>Head to head</h2><div id="duel"></div></div>` : ''}
+      ${cards ? `<div class="band tone"><div class="facts">${cards}</div></div>` : ''}
+      ${crowns.length ? `<div class="band"><h2>Crowns</h2><div class="crowns">${crowns.map(c => `<button type="button" class="cw" data-g="${esc(c.g.id)}"><span class="cx">${pic(c.g)}<span class="wh">${Themes.art('crown')}${mp(c.p)}</span></span><b>${say(c.p.name)}</b><small>${esc(c.g.name)}, ${n1(c.n, 'win')}</small></button>`).join('')}</div></div>` : ''}
+      ${F.types.length ? `<div class="band tone"><h2>Best at</h2><div class="bests">${F.types.slice(0, 12).map(t => by(t.id) ? `<button type="button" class="be" style="${pv(by(t.id))}" data-who="${esc(t.id)}">${Meeple.svg(col(by(t.id))[2], by(t.id).kind)}<span><b>${esc(t.type)}</b>${say(by(t.id).name)}</span><strong class="num">${t.n}</strong></button>` : '').join('')}</div></div>` : ''}
+      ${fresh.length ? `<div class="band fresh"><div class="head"><h2>${fresh.length} never played</h2>${fresh.length > 2 ? '<button class="main" type="button" data-lucky>Pick one</button>' : ''}</div><div class="row9">${fresh.map(g => `<button type="button" data-g="${esc(g.id)}" aria-label="${esc(g.name)}">${pic(g)}</button>`).join('')}</div></div>` : ''}`;
+    drawDuel();
+  }
+  function drawDuel(hit) {
+    const E = $('duel'); if (!E || !duel) return; const d = Stats.duel(st, duel.a, duel.b), t = d.a + d.b, A = by(duel.a), B = by(duel.b), side = (p, k) => `<button type="button" class="du" style="${pv(p)}" data-side="${k}" aria-pressed="${duel.on === k}" aria-label="Change ${esc(p.name)}">${Meeple.svg(col(p)[2], p.kind)}<strong class="num">${d[k]}</strong><b>${say(p.name)}</b></button>`;
+    const gs = Object.entries(d.games).map(([g, v]) => [game(g), v]).filter(x => x[0]).sort((x, y) => y[1].a + y[1].b - x[1].a - x[1].b).slice(0, 4);
+    E.innerHTML = `<div class="vs" style="--a:${t ? Math.min(68, Math.max(32, d.a / t * 100)) : 50}%">${side(A, 'a')}${side(B, 'b')}</div>${t ? `<ul class="dg">${gs.map(([g, v]) => `<li class="num"><span>${v.a}</span><b>${esc(g.name)}</b><span>${v.b}</span></li>`).join('')}</ul>` : '<p class="empty">These two have never faced off.</p>'}<div class="chips">${st.ranked.map(p => by(p.id)).filter(Boolean).map(p => `<button type="button" class="chip" data-duel="${esc(p.id)}" aria-pressed="${p.id === duel[duel.on]}" style="${pv(p)}">${Meeple.svg(p.id === duel[duel.on] ? col(p)[2] : col(p)[1], p.kind)}${say(p.name)}</button>`).join('')}</div>`;
+    if (hit && !calm.matches) E.querySelectorAll('.du').forEach((e, i) => e.querySelector('.mp').animate([{ transform: `translateX(${i ? 60 : -60}%)` }, { transform: `translateX(${i ? -14 : 14}%) rotate(${i ? -8 : 8}deg)`, offset: .55, easing: 'ease-out' }, { transform: 'none' }], { duration: 420, easing: 'ease-in' }));
+  }
+  const tally = root => root.querySelectorAll('[data-n]').forEach(e => { const to = +e.textContent; if (calm.matches || !to) return; const t0 = performance.now(), ms = Math.min(1100, 300 + to * 30), f = t => { const k = Math.min(1, (t - t0) / ms); e.textContent = Math.round(to * (1 - (1 - k) ** 3)); if (k < 1 && e.isConnected) requestAnimationFrame(f); else e.textContent = to; }; f(t0); });
+  let eye = null;
+  function statsIn() { const V = $('v-stats'); eye?.disconnect(); if (calm.matches) return;
+    const slide = (e, i, k, o) => e.animate(k, { duration: 480, delay: Math.min(i, 24) * 45, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'backwards', ...o }); tally(V.querySelector('.sh1'));
+    V.querySelectorAll('.bk').forEach((e, i) => slide(e, i, [{ transform: 'translateY(-60vh)' }, { transform: 'none' }], { duration: 420, delay: 100 + Math.min(i * 28, 1200), easing: 'cubic-bezier(.5,0,.9,.6)' }));
+    eye = new IntersectionObserver(es => es.forEach(x => { if (!x.isIntersecting) return; const b = x.target; eye.unobserve(b); tally(b); if (b.querySelector('#duel')) drawDuel(true);
+      b.querySelectorAll('.wh').forEach((e, i) => slide(e, i, [{ transform: 'translateY(-160%)', opacity: 0 }, { transform: 'none', opacity: 1 }])); b.querySelectorAll('.fc .mp,.fc .pic').forEach((e, i) => slide(e, i, [{ transform: 'translateY(110%)' }, { transform: 'none' }])); b.querySelectorAll('.be .mp').forEach((e, i) => slide(e, i, [{ transform: 'translateX(-140%) rotate(-20deg)' }, { transform: 'none' }])); }), { threshold: .15 }); V.querySelectorAll('.band').forEach(b => eye.observe(b)); }
+  $('v-stats').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.g) return location.hash = 'g-' + d.g; if (d.who) return person(d.who); if ('go' in d) return location.hash = 'games'; if (d.kind) { only = d.kind; return location.hash = 'games'; }
+    if (d.side) { duel.on = d.side; Sound.tick(); return drawDuel(); } if (d.duel) { const o = duel.on === 'a' ? 'b' : 'a'; if (duel[o] === d.duel) duel[o] = duel[duel.on]; duel[duel.on] = d.duel; Sound.thump(); return drawDuel(true); }
+    if ('lucky' in d) { const L = [...$('v-stats').querySelectorAll('.row9 button')], w = L[Math.floor(Math.random() * L.length)], R9 = w.parentNode; b.disabled = true; R9.scrollTo({ left: w.offsetLeft - R9.offsetLeft - (R9.clientWidth - w.offsetWidth) / 2, behavior: calm.matches ? 'auto' : 'smooth' }); setTimeout(() => { Sound.thump(); if (!calm.matches) w.animate([{ transform: 'none' }, { transform: 'translateY(-26px) scale(1.12) rotate(-4deg)' }, { transform: 'none' }], { duration: 480 }); setTimeout(() => { b.disabled = false; if (view === 'stats') location.hash = 'g-' + w.dataset.g; }, calm.matches ? 0 : 520); }, calm.matches ? 0 : 900); } };
 
   function person(id) {
     const q = by(id), p = st.P[id]; if (!q) return; const D = $('person'), nem = Stats.most(p.lostTo), prey = Stats.most(p.beat), own = rules()[id] || [], gs = Object.entries(p.byGame).filter(([g]) => game(g) && game(g).mode !== 'coop').sort((a, b) => b[1].wins - a[1].wins || a[1].plays - b[1].plays);
@@ -318,12 +355,12 @@
     else if (p.end) x.verb = null, x.line = p.end;
     Reveal.run({ ...x, play: p, game: game(p.game), by, pic: pic(game(p.game)), tint: tone(game(p.game)), impact: Stats.impact(before, st, p.id), auto, onEnd: () => { if (!auto && view === 'game') Motion.gameIn($('v-game')); }, onRematch: () => openLog(p.game) }); }
 
-  function route() { const h = location.hash.slice(1); view = h.startsWith('g-') ? 'game' : h === 'players' ? 'players' : 'games'; gid = view === 'game' ? h.slice(2) : null; document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + view); document.querySelectorAll('#nav a').forEach(a => a.hash === (view === 'players' ? '#players' : '#games') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); paint(); }
+  function route() { const h = location.hash.slice(1); view = h.startsWith('g-') ? 'game' : h === 'players' || h === 'stats' ? h : 'games'; gid = view === 'game' ? h.slice(2) : null; document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + view); document.querySelectorAll('#nav a').forEach(a => a.hash === (view === 'game' ? '#games' : '#' + view) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); paint(); }
   let from = 0; addEventListener('hashchange', () => {
     const was = view, wasG = gid, next = location.hash.startsWith('#g-') ? location.hash.slice(3) : null, tile = id => [...$('wall').querySelectorAll('[data-g]')].find(e => e.dataset.g === id)?.querySelector('.pic,.nopic');
     const start = (was === 'games' && next ? tile(next) : was === 'game' && !next ? $('v-game').querySelector('.gh .pic,.gh .nopic') : null)?.getBoundingClientRect(); if (was === 'games') from = scrollY;
     route(); scrollTo(0, view === 'games' && was === 'game' ? from : 0);
-    if (view === 'game' && !Reveal.open) Motion.gameIn($('v-game'), start); if (view === 'games' && was === 'game') Motion.fly(tile(wasG), start, { ms: 480 }); if (view === 'players') { stage?.drop(); Motion.playersIn($('v-players')); }
+    if (view === 'game' && !Reveal.open) Motion.gameIn($('v-game'), start); if (view === 'games' && was === 'game') Motion.fly(tile(wasG), start, { ms: 480 }); if (view === 'stats') statsIn(); if (view === 'players') { stage?.drop(); Motion.playersIn($('v-players')); }
   });
   $('fab').onclick = () => view === 'game' ? openLog(gid) : pickGame(); $('gq').oninput = () => { moving = true; wall(); }; $('spin').onclick = mood; $('addg').onclick = () => editGame(); if ($('start')) $('start').onclick = () => window.HL?.guest ? HL.signIn() : editGame(); $('lastp').onclick = () => location.hash = 'g-' + $('lastp').dataset.g; $('shelf').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.g) return location.hash = 'g-' + b.dataset.g; hop2(b); Sound.tick(); setTimeout(() => person(b.dataset.who), calm.matches ? 0 : 420); }; $('reel').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('again' in b.dataset) return reel(); if ('kind' in b.dataset) { kind = b.dataset.kind || null; chosen = null; Sound.tick(); return reel(); } if ('mood' in b.dataset) return mood(); $('reel').close(); if ('play' in b.dataset) openLog(chosen.id); }; $('types').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { only = only === b.dataset.t ? null : b.dataset.t; moving = true; Sound.tick(); wall(); } }; $('addplayer').onclick = () => editPlayer(); $('replay').onclick = replay;
   $('wall').onclick = e => { const b = e.target.closest('button'); if (!b) return; 'add' in b.dataset ? editGame(null, b.dataset.add) : location.hash = 'g-' + b.dataset.g; };

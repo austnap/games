@@ -141,6 +141,25 @@ const Stats = (() => {
       mile: won.map(id => ({ id, n: after.P[id]?.wins || 0 })).filter(m => [5, 10, 25, 50, 75, 100, 150, 200].includes(m.n))[0] || null };
   }
 
-  return { compute, gameInfo, coopMax, rate, boards, impact, most, MIN, nightKey };
+  // The group's stories, for the stats page. Each one is null until there's enough to say it.
+  function duel(st, a, b) { const o = { a: 0, b: 0, games: {} };
+    for (const x of st.sorted) { const A = x.sides.find(s => s.players.includes(a)), B = x.sides.find(s => s.players.includes(b)); if (!A || !B || A === B || !A.win === !B.win) continue; const k = A.win ? 'a' : 'b'; o[k]++; (o.games[x.game] ||= { a: 0, b: 0 })[k]++; }
+    return o; }
+  function fun(st, games) {
+    const G = Object.fromEntries(games.map(g => [g.id, g])), add = (o, k) => o[k] = (o[k] || 0) + 1, lone = (o, min) => { const e = Object.entries(o).sort((a, b) => b[1] - a[1]); return e[0] && e[0][1] >= min && (!e[1] || e[1][1] < e[0][1]) ? { id: e[0][0], n: e[0][1] } : null; };
+    const pairs = {}, seconds = {}, firsts = {}, met = {}, nights = {}, types = {}, group = [], seen = new Set();
+    for (const x of st.sorted) { const g = G[x.game], ok = id => st.P[id]; add(nights, nightKey(x.at));
+      for (const s of x.sides) for (const id of s.players) if (ok(id)) { const k = id + '|' + g.id; if (!seen.has(k)) { seen.add(k); if (s.win && g.mode !== 'coop') add(firsts, id); } }
+      if (g.mode === 'coop') { if (g.coop?.kind === 'score' && x.sides[0].score != null) group.push({ ...rate(g, x.sides[0].score, boards(g, x.sides[0])), game: g.id }); continue; }
+      const W = x.sides.filter(s => s.win), L = x.sides.filter(s => !s.win); if (!W.length) continue;
+      for (const s of W) { const t = s.players.filter(ok).sort(); for (const id of t) for (const y of g.types || []) add(types[y] ||= {}, id); if (!g.roles) t.forEach((a, i) => t.slice(i + 1).forEach(b => add(pairs, a + '|' + b))); }
+      for (const w of W) for (const l of L) for (const a of w.players) for (const b of l.players) if (ok(a) && ok(b)) add(met, [a, b].sort().join('|'));
+      if (L.length > 1 && L.every(s => typeof s.score === 'number')) { const b = (g.scoring === 'low' ? Math.min : Math.max)(...L.map(s => s.score)), z = L.filter(s => s.score === b); if (z.length === 1) z[0].players.filter(ok).forEach(id => add(seconds, id)); } }
+    const recs = Object.values(st.records), lead = st.ranked[0], pair = lone(pairs, 2), rival = Object.entries(met).sort((a, b) => b[1] - a[1])[0], night = Object.entries(nights).sort((a, b) => b[1] - a[1])[0], tight = recs.filter(r => r.type === 'close').sort((a, b) => a.num - b.num)[0], blow = recs.filter(r => r.type === 'blow').sort((a, b) => b.num - a.num)[0];
+    return { giant: lead?.wins > 1 ? lone(lead.lostTo, 2) : null, lead: lead?.id, duo: pair && { ids: pair.id.split('|'), n: pair.n }, second: lone(seconds, 2), first: lone(firsts, 2), rivals: rival ? rival[0].split('|') : null, night: night && night[1] > 1 ? { key: night[0], n: night[1] } : null, tight, blow, group: group.sort((a, b) => b.pct - a.pct)[0] || null,
+      types: Object.entries(types).map(([t, o]) => ({ type: t, ...lone(o, 2) })).filter(t => t.id).sort((a, b) => b.n - a.n), fresh: games.filter(g => !st.sorted.some(x => x.game === g.id)) };
+  }
+
+  return { compute, gameInfo, duel, fun, coopMax, rate, boards, impact, most, MIN, nightKey };
 })();
 if (typeof module !== 'undefined') module.exports = Stats;
