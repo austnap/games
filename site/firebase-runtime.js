@@ -2,9 +2,11 @@
  * Gives the page the same small storage surface it has inside claude.ai
  * (claude.use('db') and claude.use('assets')), backed by Firebase.
  *
- * Everyone can look. Only editors can change things: firestore.rules enforces
- * it, and until an editor signs in <html> has the class "ro", which hides the
- * editing controls.
+ * The host's shelf lives at the top level (games, players, plays, pictures).
+ * Everyone can look at it and only editors can change it. Anyone else who signs
+ * in gets a shelf of their own under shelves/{their id}, which only they can
+ * see. firestore.rules enforces all of it. While someone is only looking,
+ * <html> has the class "ro", which hides the editing controls.
  */
 (() => {
   const CFG = window.HL_FIREBASE || {}, root = document.documentElement, cache = {}, pending = {};
@@ -13,21 +15,23 @@
   if (!CFG.config?.apiKey) return;
 
   firebase.initializeApp(CFG.config);
-  const auth = firebase.auth(), fs = firebase.firestore(), pictures = fs.collection('pictures');
+  const auth = firebase.auth(), fs = firebase.firestore(), LOOK = 'shelf-look';
   root.classList.add('ro');
-  let user = null, editor = false, first = true;
+  let user = null, editor = false, first = true, at = '', space = ''; // at: where this person's shelf is kept, '' for the host's
+  const mine = () => !!user && !editor, col = k => fs.collection(at + k), looking = () => { try { return localStorage[LOOK] === '1'; } catch { return false; } };
   const hash = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
   const canEdit = async u => !!u?.email && u.emailVerified && CFG.editors.includes(await hash(u.email.toLowerCase()));
   const ready = new Promise(ok => auth.onAuthStateChanged(async u => {
-    const was = editor; user = u; editor = await canEdit(u).catch(() => false); root.classList.toggle('ro', !editor); bar();
-    if (first) { first = false; ok(); } else if (was !== editor) location.reload();
+    user = u; editor = await canEdit(u).catch(() => false); const see = mine() && looking(); at = mine() && !see ? `shelves/${u.uid}/` : ''; const ro = !editor && !at; root.classList.toggle('ro', ro); HL.guest = !u;
+    const [f = '', ...l] = (u?.displayName || '').trim().split(/\s+/); HL.me = at ? { first: (f || 'Me').slice(0, 24), last: l.join(' ').slice(0, 24) } : null; bar();
+    const now = at + ro; if (first) { first = false; space = now; ok(); } else if (space !== now) location.reload();
   }));
 
   const err = e => ({ code: ['permission-denied', 'unauthenticated'].includes(e?.code) ? 'invalid_argument' : e?.code || 'unavailable', message: String(e?.message || e) });
   const fail = e => { throw err(e); };
   const db = {
-    doc: path => { const r = fs.doc(path); return { set: d => r.set(d).catch(fail), delete: () => r.delete().catch(fail) }; },
-    collection: path => ({ onSnapshot: (next, bad) => fs.collection(path).onSnapshot(next, e => bad && bad(err(e))) })
+    doc: path => { const r = fs.doc(at + path); return { set: d => r.set(d).catch(fail), delete: () => r.delete().catch(fail) }; },
+    collection: path => ({ onSnapshot: (next, bad) => col(path).onSnapshot(next, e => bad && bad(err(e))) })
   };
 
   // Pictures are kept as text in one document, so they have to stay under Firestore's 1 MB limit
@@ -38,38 +42,43 @@
     return url;
   }
   const assets = {
-    upload: async blob => { const id = 'fs-' + crypto.randomUUID().replace(/-/g, ''), data = await small(blob); await pictures.doc(id).set({ data, at: Date.now() }).catch(fail); cache[id] = data; return { id }; },
-    delete: async id => { if (!id.startsWith('fs-')) return; delete cache[id]; await pictures.doc(id).delete().catch(fail); }
+    upload: async blob => { const id = 'fs-' + crypto.randomUUID().replace(/-/g, ''), data = await small(blob); await col('pictures').doc(id).set({ data, at: Date.now() }).catch(fail); cache[id] = data; return { id }; },
+    // The host's old pictures stay, since other shelves may be using them
+    delete: async id => { if (!id.startsWith('fs-') || !at) return; delete cache[id]; await col('pictures').doc(id).delete().catch(fail); }
   };
-  const load = id => cache[id] ? Promise.resolve(cache[id]) : pending[id] ||= pictures.doc(id).get().then(d => cache[id] = /^data:image\//.test(d.data()?.data) ? d.data().data : '').catch(() => '').finally(() => delete pending[id]);
+  const load = id => cache[id] ? Promise.resolve(cache[id]) : pending[id] ||= (async () => { for (const p of new Set([at, ''])) { const d = (await fs.doc(p + 'pictures/' + id).get()).data()?.data; if (/^data:image\//.test(d)) return cache[id] = d; } return cache[id] = ''; })().catch(() => '').finally(() => delete pending[id]);
   const fix = im => { const s = im.getAttribute('src') || ''; if (!s.startsWith('/_blob/')) return; im.removeAttribute('src'); load(s.slice(7)).then(u => { if (u && !im.getAttribute('src')) im.src = u; }); };
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.tagName === 'IMG') fix(n); n.querySelectorAll('img[src^="/_blob/"]').forEach(fix); } }))).observe(document, { subtree: true, childList: true });
 
   // Account button in the top bar: sign in, or a small menu with backups and sign out
   let hush; const say = t => { const b = document.getElementById('toast'); b.textContent = t; b.hidden = false; clearTimeout(hush); hush = setTimeout(() => b.hidden = true, 4000); };
   const FACE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3 21c0-5 4-7.5 9-7.5s9 2.500 9 7.500z"/></svg>';
+  function signIn() { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); auth.signInWithPopup(p).catch(x => { if (!/popup-closed|cancelled-popup/.test(x?.code)) say(x?.code === 'auth/unauthorized-domain' ? 'Add this address to Authorized domains in Firebase first.' : "Sign-in didn't work. Try again."); }); }
+  // The host's games, for people picking games for their own shelf
+  Object.assign(HL, { signIn, guest: true, shared: async () => { await ready; return at ? (await fs.collection('games').get()).docs.map(d => [d.id, d.data()]) : []; } });
   function bar() {
     const b = document.getElementById('auth'); if (!b) return document.addEventListener('DOMContentLoaded', bar, { once: true });
-    b.innerHTML = !user ? '<button data-a="in">Sign in</button>' : `<button data-a="menu" aria-label="Account" aria-expanded="false" aria-controls="acct">${FACE}</button><div id="acct" hidden>${editor ? '<button data-a="save">Save backup</button><label class="fl" tabindex="0">Load backup<input type="file" accept=".json,application/json" hidden></label>' : '<p>This account can only look.</p>'}<button data-a="out">Sign out</button></div>`;
+    const who = CFG.host ? CFG.host + "'s shelf" : 'The main shelf', file = editor || at;
+    b.innerHTML = !user ? '<button data-a="in">Sign in</button>' : `<button data-a="menu" aria-label="Account" aria-expanded="false" aria-controls="acct">${FACE}</button><div id="acct" hidden>${mine() ? `<button data-a="look">${at ? 'See ' + who : 'Back to my shelf'}</button>` : ''}${file ? '<button data-a="save">Save backup</button><label class="fl" tabindex="0">Load backup<input type="file" accept=".json,application/json" hidden></label>' : ''}<button data-a="out">Sign out</button></div>`;
     const menu = b.querySelector('#acct'), open = on => { if (menu) { menu.hidden = !on; b.firstChild.setAttribute('aria-expanded', on); } };
     document.onpointerdown = e => { if (!b.contains(e.target)) open(false); };
     b.onkeydown = e => { if (e.key === 'Escape' && menu && !menu.hidden) { open(false); b.firstChild.focus(); } if (/^(Enter| )$/.test(e.key) && e.target.matches('.fl')) { e.preventDefault(); e.target.click(); } };
     b.onclick = e => { const a = e.target.closest('button')?.dataset.a; if (a === 'menu') return open(menu.hidden); if (a) open(false);
-      if (a === 'in') { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); auth.signInWithPopup(p).catch(x => { if (!/popup-closed|cancelled-popup/.test(x?.code)) say(x?.code === 'auth/unauthorized-domain' ? 'Add this address to Authorized domains in Firebase first.' : "Sign-in didn't work. Try again."); }); }
+      if (a === 'in') signIn(); if (a === 'look') { try { localStorage[LOOK] = at ? '1' : ''; } catch {} location.hash = ''; location.reload(); }
       if (a === 'out') auth.signOut(); if (a === 'save') save(); };
     const f = b.querySelector('input'); if (f) f.onchange = () => { open(false); if (f.files[0]) restore(f.files[0]); f.value = ''; };
   }
   const KINDS = ['games', 'players', 'plays'];
   async function save() {
-    const out = {}; for (const k of KINDS) { out[k] = {}; (await fs.collection(k).get()).forEach(d => out[k][d.id] = d.data()); }
+    const out = {}; for (const k of KINDS) { out[k] = {}; (await col(k).get()).forEach(d => out[k][d.id] = d.data()); }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' })); a.download = `the-shelf-${new Date().toISOString().slice(0, 10)}.json`; a.click();
   }
   // Adds what's in the file. Things already here are left alone, so nothing logged on the site is overwritten.
   async function restore(file) {
     try {
       const d = JSON.parse(await file.text()); let n = 0, batch = fs.batch(), m = 0;
-      for (const k of KINDS) { const have = new Set((await fs.collection(k).get()).docs.map(x => x.id));
-        for (const [id, v] of Object.entries(d[k] || {})) if (!have.has(id)) { batch.set(fs.collection(k).doc(id), v); n++; if (++m === 400) { await batch.commit(); batch = fs.batch(); m = 0; } } }
+      for (const k of KINDS) { const have = new Set((await col(k).get()).docs.map(x => x.id));
+        for (const [id, v] of Object.entries(d[k] || {})) if (!have.has(id)) { batch.set(col(k).doc(id), v); n++; if (++m === 400) { await batch.commit(); batch = fs.batch(); m = 0; } } }
       if (m) await batch.commit(); say(n ? `Loaded ${n} things.` : 'Everything in that backup is already here.');
     } catch (e) { say(e?.code === 'permission-denied' ? "Firebase refused it. Check that the rules are published." : "That file didn't load."); }
   }

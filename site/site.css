@@ -5,3 +5,4 @@
 #acct button,#acct .fl{display:flex;align-items:center;width:100%;min-height:48px;padding:0 14px;color:inherit;font-weight:650;text-align:left;cursor:pointer;border-radius:2px}#acct p{padding:10px 14px;font-weight:500}
 #acct :is(button,.fl):hover{background:var(--tone)}#acct :focus-visible{outline-color:var(--ink)}#acct[hidden]{display:none}
 .ro #fab,.ro [data-ed],.ro .g.add,.ro #addg,.ro #addplayer,.ro #reel [data-play]{display:none!important}.ro .hs button{pointer-events:none}
+@media(max-width:350px){#auth>button{padding:0 4px;font-size:14px}#nav+#auth{margin-left:auto}#nav a{padding-inline:7px!important}}

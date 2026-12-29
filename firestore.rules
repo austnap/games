@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// The Shelf: anyone can look, only editors can change things.
+// The Shelf: anyone can look at the host's shelf, only editors can change it.
+// Anyone else signed in with Google gets a private shelf of their own.
 // Editors are Google accounts whose verified email hashes (SHA-256, lowercase
 // hex) are listed here and in site/firebase-config.js.
 service cloud.firestore {
@@ -16,5 +17,22 @@ service cloud.firestore {
     match /players/{id}  { allow read: if true; allow write: if isEditor(); }
     match /plays/{id}    { allow read: if true; allow write: if isEditor(); }
     match /pictures/{id} { allow read: if true; allow write: if isEditor(); }
+
+    // A person's own shelf: only they can see or change it
+    match /shelves/{uid}/{kind}/{id} {
+      function isOwner() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.email_verified == true
+          && kind in ['games', 'players', 'plays', 'pictures'];
+      }
+      function fits() {
+        return id.size() <= 80
+          && request.resource.data.size() <= 30
+          && (kind != 'pictures' || (request.resource.data.data is string && request.resource.data.data.size() <= 800000));
+      }
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && fits();
+    }
   }
 }

@@ -7,6 +7,7 @@
  *   printf %s name@example.com | sha256sum
  */
 window.HL_FIREBASE = {
+  host: 'Austin',
   config: {
     apiKey: 'AIzaSyBSBAMgiQWIHsEDJQu2kbqADNaG5ZVD55A',
     authDomain: 'house-league-a6acf.firebaseapp.com',

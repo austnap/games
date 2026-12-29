@@ -2,13 +2,13 @@
 
 A phone-first board game tracker: wins, records, history and real scoring for each game. Plain HTML, CSS and JavaScript with no build step.
 
-Live at **https://games.austin-napierski.com**. Anyone can look. Only editors signed in with Google can add or change things.
+Live at **https://games.austin-napierski.com**. Anyone can look at the host's shelf, and only editors can change it. Anyone else who signs in with Google gets a private shelf of their own.
 
 | Path | What it is |
 |---|---|
 | `site/` | The whole site. Every push to `main` puts it on GitHub Pages |
-| `site/app.js`, `stats.js`, `show.js`, `stage.js`, `motion.js`, `critters.js` (player characters), `themes.js` (each game's look and words), `catalog.js` (known games that fill themselves in) | The app. Shared with the claude.ai version |
-| `site/firebase-config.js` | Firebase settings and the list of editors (as email hashes) |
+| `site/app.js`, `stats.js`, `show.js`, `stage.js`, `motion.js`, `critters.js` (player characters), `themes.js` (each game's look and words), `catalog.js` (games people can pick, chosen by number of ratings on BoardGameGeek) | The app. Shared with the claude.ai version |
+| `site/firebase-config.js` | Firebase settings and the list of editors (as email hashes), plus the host's name |
 | `site/firebase-runtime.js` | Stands in for claude.ai's storage using Firebase |
 | `site/boxes/` | Box pictures. New ones added on the site go in the database |
 | `firestore.rules` | Who can read and write. Paste into Firebase after any change |
