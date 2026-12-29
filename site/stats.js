@@ -125,7 +125,9 @@ const Stats = (() => {
     const board = Object.keys(seen).map(id => ({ id, wins: tally[id] || 0, plays: seen[id] })).sort((a, b) => b.wins - a.wins || a.plays - b.plays);
     const top = board[0]?.wins || 0, champs = top ? board.filter(b => b.wins === top).map(b => b.id) : [];
     let group = null, level = null;
-    if (g.coop?.kind === 'score') { const r = plays.filter(x => x.sides[0]?.score != null).map(x => ({ ...rate(g, x.sides[0].score, boards(g, x.sides[0])), play: x })); if (r.length) group = { best: r.reduce((a, b) => b.pct > a.pct ? b : a), avg: r.reduce((t, x) => t + x.pct, 0) / r.length, last: r.at(-1), n: r.length }; }
+    if (g.coop?.kind === 'score') { const r = plays.filter(x => x.sides[0]?.score != null).map(x => ({ ...rate(g, x.sides[0].score, boards(g, x.sides[0])), play: x })); if (r.length) group = { best: r.reduce((a, b) => b.pct > a.pct ? b : a), avg: r.reduce((t, x) => t + x.pct, 0) / r.length, last: r.at(-1), n: r.length };
+      // The top five, plus exact ties with the fifth, up to ten. A bigger group wins a tie on percent
+      if (group) { const o = r.slice().sort((a, b) => b.pct - a.pct || b.score - a.score || b.play.at - a.play.at), z = o[4]; group.list = o.filter((x, i) => i < 5 || x.pct === z.pct && x.score === z.score).slice(0, 10); } }
     // Levels: logged plays, plus wins and losses marked straight on the board (g.marks: { level: [won, lost] }), which have no date or players
     let marked = 0;
     if (g.coop?.kind === 'level') { const by = {}; for (const [n, [w, l]] of Object.entries(g.marks || {})) { by[n] = [w, l]; marked += w + l; coopW += w; }
