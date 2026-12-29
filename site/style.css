@@ -313,3 +313,4 @@ button,a,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .hs .d{white-space:nowrap}
 .tops .sc{color:var(--ink);font-size:19px;font-weight:850}
 @media(max-width:620px){.hs button{grid-template-columns:5em auto minmax(0,1fr) auto;column-gap:8px}.hs .d{font-size:14px}}
+.hs .d small{display:block;font-size:13px;font-weight:600;margin-top:2px}
