@@ -112,7 +112,10 @@ const Stats = (() => {
 
   // Everything the page of one game shows.
   function gameInfo(st, g) {
-    const plays = st.sorted.filter(x => x.game === g.id), tally = {}, seen = {}; let coopW = 0, run = null;
+    const plays = st.sorted.filter(x => x.game === g.id), tally = {}, seen = {}, been = {}; let coopW = 0, run = null;
+    for (const x of plays) for (const id of new Set(x.sides.flatMap(s => s.players))) if (st.P[id]) { const b = been[id] ||= { id, n: 0, last: 0 }; b.n++; b.last = x.at; }
+    // Who has played it the most: five people, plus anyone tied with the fifth, up to ten
+    const often = Object.values(been).sort((a, b) => b.n - a.n || b.last - a.last), regulars = often.filter(b => b.n >= (often[4]?.n || 0)).slice(0, 10);
     for (const x of plays) {
       if (g.mode === 'coop') { if (x.sides[0]?.win) coopW++; continue; }
       for (const s of x.sides) for (const id of s.players) if (st.P[id]) { seen[id] = (seen[id] || 0) + 1; if (s.win) tally[id] = (tally[id] || 0) + 1; }
@@ -121,16 +124,15 @@ const Stats = (() => {
     }
     const board = Object.keys(seen).map(id => ({ id, wins: tally[id] || 0, plays: seen[id] })).sort((a, b) => b.wins - a.wins || a.plays - b.plays);
     const top = board[0]?.wins || 0, champs = top ? board.filter(b => b.wins === top).map(b => b.id) : [];
-    let group = null, level = null, clues = null;
-    if (g.coop?.kind === 'score') { const r = plays.filter(x => x.sides[0]?.score != null).map(x => ({ ...rate(g, x.sides[0].score, boards(g, x.sides[0])), play: x })); if (r.length) group = { best: r.reduce((a, b) => b.pct > a.pct ? b : a), avg: r.reduce((t, x) => t + x.pct, 0) / r.length, last: r.at(-1), n: r.length };
-      const c = {}; for (const x of plays) for (const [ids, v] of Object.entries(x.sides[0]?.parts || {})) for (const id of ids.split('+')) if (st.P[id]) { c[id] ||= { id, t: 0, n: 0 }; c[id].t += v; c[id].n++; } clues = Object.values(c).map(x => ({ ...x, avg: x.t / x.n })).sort((a, b) => b.avg - a.avg || b.n - a.n); }
+    let group = null, level = null;
+    if (g.coop?.kind === 'score') { const r = plays.filter(x => x.sides[0]?.score != null).map(x => ({ ...rate(g, x.sides[0].score, boards(g, x.sides[0])), play: x })); if (r.length) group = { best: r.reduce((a, b) => b.pct > a.pct ? b : a), avg: r.reduce((t, x) => t + x.pct, 0) / r.length, last: r.at(-1), n: r.length }; }
     // Levels: logged plays, plus wins and losses marked straight on the board (g.marks: { level: [won, lost] }), which have no date or players
     let marked = 0;
     if (g.coop?.kind === 'level') { const by = {}; for (const [n, [w, l]] of Object.entries(g.marks || {})) { by[n] = [w, l]; marked += w + l; coopW += w; }
       for (const x of plays) if (x.level) (by[x.level] ||= [0, 0])[x.sides[0]?.win ? 0 : 1]++;
       const won = Object.keys(by).filter(n => by[n][0]).map(Number); level = { by, top: won.length ? Math.max(...won) : 0, beaten: won.length }; }
     const total = plays.length + marked, lostAll = g.mode === 'coop' ? total - coopW : 0;
-    return { group, level, clues, plays, board, champs, top, coopW, coopL: lostAll, total, run, score: st.records['g:' + g.id + ':score'], best: st.records['g:' + g.id + ':streak'] };
+    return { group, level, regulars, plays, board, champs, top, coopW, coopL: lostAll, total, run, score: st.records['g:' + g.id + ':score'], best: st.records['g:' + g.id + ':streak'] };
   }
 
   // What changed because of one play: rank moves, crown change, records set.
