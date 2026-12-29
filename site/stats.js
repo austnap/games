@@ -106,7 +106,7 @@ const Stats = (() => {
   const most = o => { const e = Object.entries(o).sort((a, b) => b[1] - a[1])[0]; return e ? { id: e[0], n: e[1] } : null; };
 
   // Group scores: the most a group of this size can get, and what the result is called.
-  const boards = (g, s) => g.coop?.per && s.parts ? Object.keys(s.parts).length : Math.max(s.players.length, s.n || 0); // teammates share one board
+  const boards = (g, s) => g.coop?.per && s.boards ? s.boards : g.coop?.per && s.parts ? Object.keys(s.parts).length : Math.max(s.players.length, s.n || 0); // teammates share one board
   const coopMax = (g, n) => g.coop?.max || (g.coop?.per || 0) * n;
   function rate(g, score, n) { const max = coopMax(g, n) || 1, v = g.coop.pct ? score / max * 100 : score; return { score, max, pct: score / max, name: (g.coop.tiers.find(t => v >= t[0]) || ['', ''])[1] }; }
 
