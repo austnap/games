@@ -7,7 +7,7 @@ Live at **https://games.austin-napierski.com**. Anyone can look. Only editors si
 | Path | What it is |
 |---|---|
 | `site/` | The whole site. Every push to `main` puts it on GitHub Pages |
-| `site/app.js`, `stats.js`, `show.js`, `stage.js`, `motion.js`, `critters.js` (player characters), `themes.js` (each game's look and words) | The app. Shared with the claude.ai version |
+| `site/app.js`, `stats.js`, `show.js`, `stage.js`, `motion.js`, `critters.js` (player characters), `themes.js` (each game's look and words), `catalog.js` (known games that fill themselves in) | The app. Shared with the claude.ai version |
 | `site/firebase-config.js` | Firebase settings and the list of editors (as email hashes) |
 | `site/firebase-runtime.js` | Stands in for claude.ai's storage using Firebase |
 | `site/boxes/` | Box pictures. New ones added on the site go in the database |

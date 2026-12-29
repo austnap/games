@@ -144,11 +144,13 @@ const Themes = (() => {
     'wavelength': ['2-12', '30-45', 'Guess where a clue falls on a scale between two opposites.'],
     'wingspan': ['1-5', '40-70', 'Attract birds that set off chains of powers.']
   };
+  const byType = [['Racing', 'flag'], ['Dice', 'dice'], ['Word', 'pencil'], ['Trick taking', 'cards'], ['Card game', 'cards'], ['Deck building', 'cards'], ['Social deduction', 'clock'], ['Deduction', 'lens'], ['Music', 'mic'], ['Betting', 'medal'], ['Worker placement', 'shield'], ['Tile laying', 'tile'], ['Area control', 'castle'], ['Route building', 'train'], ['Engine building', 'gem'], ['Set collection', 'gem'], ['Push your luck', 'dice'], ['Real time', 'timer'], ['Party', 'trophy'], ['Co-op', 'medal']];
   const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), none = { m: 'dice' };
-  const of2 = g => G[slug(g.name)] || none;
+  const known = {}; Catalog.forEach(x => known[slug(x.name)] = x);
+  const of2 = g => G[slug(g.name)] || (known[slug(g.name)] ? { m: known[slug(g.name)].art } : { m: byType.find(([k]) => (g.types || []).includes(k))?.[1] || none.m });
   const art = (k, fill) => Meeple.svg(fill || Meeple.kinds['x-' + k].color, 'x-' + k);
   // The game's drawing as a quiet pattern
   const pats = {}, pattern = g => { const k = of2(g).m; return pats[k] ||= `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150"><g opacity=".2">${[[10, 14, -14], [84, 88, 12]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r} 27 27) scale(.54)">${Meeple.svg('#fff', 'x-' + k).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>`).join('')}</g></svg>`).replace(/'/g, '%27')}")`; };
-  const info = g => { const d = I[slug(g.name)] || []; return { who: g.who || d[0] || '', mins: g.mins || d[1] || '', about: g.about || d[2] || '' }; };
-  return { info, of: of2, art, pattern, all: G, props: A };
+  const info = g => { const k = known[slug(g.name)], d = I[slug(g.name)] || (k ? [k.who, k.mins, k.about] : []); return { who: g.who || d[0] || '', mins: g.mins || d[1] || '', about: g.about || d[2] || '' }; };
+  return { slug, info, of: of2, art, pattern, all: G, props: A };
 })();

@@ -216,3 +216,10 @@ button,a,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 @media(max-width:350px){#lastp{font-size:15px}.bx .pic{max-height:128px}}
 @media(min-width:900px){#welcome h1{font-size:min(6.7vw,120px);white-space:nowrap}#shelf{padding-top:64px;min-height:0}}
 @media(max-width:350px){#shelf .cr{width:46px;height:46px}#shelf .cr.up{margin-left:-23px}}
+/* Adding a game */
+.find{max-width:none}.find #gq{max-width:420px}#addg{flex:none;white-space:nowrap}#edit h3{font-size:16px;font-weight:700;margin-bottom:2px}#ghit[hidden]{display:none}#ghit .chip .mp{width:26px;height:26px}
+.drop{display:grid!important;grid-template-columns:auto 1fr;gap:16px;align-items:center;min-height:92px;padding:12px 16px;border:3px dashed var(--rule);border-radius:4px;cursor:pointer;position:relative}.drop:hover,.drop:focus-within{border-color:var(--ink)}.drop input{position:absolute;inset:0;opacity:0;height:100%!important;margin:0!important;cursor:pointer}.drop b{display:block;font-weight:850;font-size:18px}.drop small{font-size:15px;font-weight:600;color:var(--soft)}#gprev:empty{display:none}#gprev .pic{height:84px;width:auto;max-width:96px;object-fit:contain;filter:none;display:block}#gprev .nopic{display:none}
+#gty{width:170px;min-height:48px;margin:0!important}#pgq{margin-bottom:18px;width:100%}.pickwall .g.add{height:100px;min-height:0;font-size:15px;padding:6px;overflow-wrap:anywhere;align-self:start}
+.nopic{position:relative;overflow:hidden}.nopic i{position:absolute;right:-8%;bottom:-6%;width:62%;opacity:.9;z-index:-1}.nopic{isolation:isolate}.lg .nopic i{display:none}
+@media(max-width:350px){#addg{padding:0 12px;font-size:15px}}
+.pickwall .g.add{display:grid;place-content:center;grid-template-rows:auto}.gh .nopic{background:color-mix(in srgb,var(--t) 78%,#fff);box-shadow:-9px 6px 0 color-mix(in srgb,var(--t) 60%,#000)}
