@@ -169,6 +169,11 @@ const Stage = (() => {
     return api;
   }
 
+  // Soft pictures for smoke, sparks and beams of light
+  const paint2 = f => { let t; return () => t ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 128; f(c.getContext('2d')); const q = new T.CanvasTexture(c); q.colorSpace = T.SRGBColorSpace; return q; })(); };
+  const soft = paint2(x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(.35, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+  const ray = paint2(x => { for (let y = 0; y < 128; y++) { const a = y / 127, w = 6 + (1 - a) * 58, g = x.createLinearGradient(64 - w, 0, 64 + w, 0), o = a * .9 + .02; g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, `rgba(255,255,255,${o})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(64 - w, y, w * 2, 1); } });
+
   // Reveal -----------------------------------------------------------------
   function reveal(canvas) {
     let b; try { b = base(canvas); } catch (e) { return null; }
@@ -189,6 +194,14 @@ const Stage = (() => {
       const N = lost ? 0 : 110, mats = palette.map(c => new T.MeshStandardMaterial({ color: c, roughness: .5 }));
       for (let i = 0; i < N; i++) { const m = new T.Mesh(geos[i % 5], i % 5 > 2 && i % 2 ? artMat : mats[i % mats.length]); m.visible = false; m.castShadow = i % 3 === 0; group.add(m); bits.push({ m, v: new T.Vector3(), w: new T.Vector3(), on: false }); }
       let P = null; if (lost && prop) { P = { m: piece(Meeple.kinds[prop].color, prop), y: 13, vy: 0, hit: false }; P.m.scale.setScalar(1.3); P.m.position.set(0, 13, 1.7); P.m.rotation.z = .3; group.add(P.m); }
+      // Two characters bring their own show when they win: a smoking crater, and sweeping stage lights
+      const fx = lost ? [] : ms.map((o, i) => [o, Meeple.kinds[Meeple.any(heroes[i].kind)].fx]).filter(q => q[1]), puffs = [], beams = [];
+      for (const [o, k] of fx) if (k === 'embers') for (let i = 0; i < 34; i++) { const smoke = i < 12, s = new T.Sprite(new T.SpriteMaterial({ map: soft(), color: smoke ? '#2a2229' : i % 3 ? '#ff7a1a' : '#ffd34d', transparent: true, opacity: 0, depthWrite: false, ...(smoke ? {} : { blending: T.AdditiveBlending }) })); s.position.z = -9; group.add(s); puffs.push({ s, o, smoke, a: Math.random(), x: Math.random() * 2 - 1, r: .7 + Math.random() * .6 }); }
+        else for (let i = 0; i < 4; i++) { const g = new T.PlaneGeometry(1, 1); g.translate(0, .5, 0); const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: ray(), color: i % 2 ? '#2fe0dc' : '#ff5cae', transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); m.scale.set(2.6, 9, 1); m.renderOrder = -1; group.add(m); beams.push({ m, o, i }); }
+      const show = dt => {
+        for (const p of puffs) { p.a += dt * (p.smoke ? .34 : .55) * p.r; if (p.a > 1) { p.a -= 1; p.x = Math.random() * 2 - 1; } const a = p.a, on = p.o.landed ? Math.min(1, t * .5) : 0, g = p.o.g.position; p.s.position.set(g.x + p.x * .16 + Math.sin(a * 5 + p.x * 4) * .22 * a + p.x * a * .4, g.y + 1.82 + a * (p.smoke ? 1.5 : 1.8), g.z - .05 + (p.smoke ? -.15 : .12)); p.s.scale.setScalar(p.smoke ? .3 + a * .75 : .11 * (1.2 - a)); p.s.material.opacity = on * Math.sin(Math.PI * Math.min(1, a * 1.02)) * (p.smoke ? .5 : 1); }
+        for (const q of beams) { const k = q.i < 2 ? -1 : 1, g = q.o.g.position; q.m.position.set(g.x + (q.i - 1.5) * .9, g.y - .3, g.z - 1.2 - q.i * .05); q.m.rotation.z = -k * .25 + Math.sin(t * 1.5 + q.i * 1.7) * .42; q.m.material.opacity += ((q.o.landed ? .5 : 0) - q.m.material.opacity) * Math.min(1, dt * 4); }
+      };
       let shake = 0, last = 0, t = 0, landed = 0, rain = 0;
       const burst = x => { const k = Math.ceil(N * .6 / n); for (const p of bits.filter(p => !p.on).slice(0, k)) {
         p.on = p.m.visible = true; const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 5;
@@ -209,7 +222,7 @@ const Stage = (() => {
           p.v.y -= 15 * dt; p.m.position.addScaledVector(p.v, dt); p.m.rotation.x += p.w.x * dt; p.m.rotation.y += p.w.y * dt; p.m.rotation.z += p.w.z * dt;
           if (p.m.position.y < .14) { p.m.position.y = .14; p.v.y *= -.38; p.v.x *= .7; p.v.z *= .7; p.w.multiplyScalar(.6); if (Math.abs(p.v.y) < .5) { p.v.y = 0; p.w.set(0, 0, 0); } }
         }
-        shake *= Math.exp(-dt * 7);
+        show(dt); shake *= Math.exp(-dt * 7);
       };
       const draw = () => { const z = dist + 2.2 - Math.min(1, t / 1.2) * 1.5; cam.position.set(Math.sin(t * 60) * shake, (two ? 2.9 : 2.1) + Math.cos(t * 73) * shake, z); cam.lookAt(0, two ? 1.9 : 1.02, 0); r.render(scene, cam); };
       if (calm.matches) { for (let i = 0; i < 300; i++) step(.01); shake = 0; draw(); return; }
