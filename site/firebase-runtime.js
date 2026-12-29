@@ -15,7 +15,7 @@
 (() => {
   const CFG = window.HL_FIREBASE || {}, root = document.documentElement, cache = {}, pending = {};
   // Box pictures: files in ./boxes, or a "pictures" document for ones added on the site (ids start with fs-)
-  window.HL = { pic: id => id.startsWith('fs-') ? cache[id] || '/_blob/' + id : `./boxes/${id}.webp` };
+  window.HL = { pic: id => /^(fs|ph)-/.test(id) ? cache[id] || '/_blob/' + id : `./boxes/${id}.webp` };
   if (!CFG.config?.apiKey) return;
 
   firebase.initializeApp(CFG.config);
@@ -27,7 +27,7 @@
   const hash = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
   const canEdit = async u => !!u?.email && u.emailVerified && CFG.editors.includes(await hash(u.email.toLowerCase()));
   const ready = new Promise(ok => auth.onAuthStateChanged(async u => {
-    user = u; editor = await canEdit(u).catch(() => false); const see = mine() && looking(); at = mine() && !see ? `shelves/${u.uid}/` : ''; const ro = !editor && !at; root.classList.toggle('ro', ro); HL.guest = !u; HL.land = !u && !looking(); try { localStorage[IN] = u ? '1' : ''; } catch {}
+    user = u; editor = await canEdit(u).catch(() => false); const see = mine() && looking(); at = mine() && !see ? `shelves/${u.uid}/` : ''; const ro = !editor && !at; root.classList.toggle('ro', ro); HL.guest = !u; HL.photos = !!u && !ro; HL.land = !u && !looking(); try { localStorage[IN] = u ? '1' : ''; } catch {}
     const [f = '', ...l] = (u?.displayName || '').trim().split(/\s+/); HL.me = at ? { first: (f || 'Me').slice(0, 24), last: l.join(' ').slice(0, 24) } : null; bar();
     const now = at + ro + !u; if (first) { first = false; space = now; ok(); } else if (space !== now) location.reload();
   }));
@@ -61,8 +61,13 @@
     share: async (name, blob, tint) => { const k = slug(name), data = await small(blob, 380 * 1024); await batchOf(k, { data }, { name: name.slice(0, 60), tint: tint || '' }); cache['cv-' + k] = data; note(k, { name, tint }, Date.now()); keepIdx(); },
     unshare: async name => { const k = slug(name); await batchOf(k, null, { name: name.slice(0, 60), tint: '', gone: true }); delete cache['cv-' + k]; delete idx.l[k]; keepIdx(); }
   });
-  const load = id => cache[id] ? Promise.resolve(cache[id]) : pending[id] ||= (async () => { for (const p of id.startsWith('cv-') ? ['covers/'] : new Set([at + 'pictures/', 'pictures/'])) { const d = (await fs.doc(p + id.replace(/^cv-/, '')).get()).data()?.data; if (/^data:image\//.test(d)) return cache[id] = d; } return cache[id] = ''; })().catch(() => '').finally(() => delete pending[id]);
-  const fix = im => { const s = im.getAttribute('src') || ''; if (!s.startsWith('/_blob/')) return; im.removeAttribute('src'); load(s.slice(7)).then(u => { if (u && !im.getAttribute('src')) im.src = u; }); };
+  const load = id => cache[id] ? Promise.resolve(cache[id]) : pending[id] ||= (async () => { for (const p of id.startsWith('ph-') ? [user ? `shelves/${user.uid}/pictures/` : ''].filter(Boolean) : id.startsWith('cv-') ? ['covers/'] : new Set([at + 'pictures/', 'pictures/'])) { const d = (await fs.doc(p + id.replace(/^cv-/, '')).get()).data()?.data; if (/^data:image\//.test(d)) return cache[id] = d; } return cache[id] = ''; })().catch(() => '').finally(() => delete pending[id]);
+  // Photos of games people played always go in their own private space, the host's too, even though the host's shelf is public
+  const mineAt = id => fs.doc(`shelves/${user.uid}/pictures/${id}`);
+  Object.assign(HL, { savePhoto: async blob => { const id = 'ph-' + crypto.randomUUID().replace(/-/g, ''), data = await small(blob); await mineAt(id).set({ data, at: Date.now() }).catch(fail); cache[id] = data; return id; }, dropPhoto: id => { if (!id.startsWith('ph-')) return; delete cache[id]; mineAt(id).delete().catch(() => {}); } });
+  // Photos load when they're about to be seen
+  const near = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; near.unobserve(e.target); const s = e.target.dataset.late; load(s).then(u => { if (u) e.target.src = u; else e.target.hidden = true; }); }), { rootMargin: '300px' });
+  const fix = im => { const s = im.getAttribute('src') || ''; if (!s.startsWith('/_blob/')) return; im.removeAttribute('src'); if (s.startsWith('/_blob/ph-')) { im.dataset.late = s.slice(7); return near.observe(im); } load(s.slice(7)).then(u => { if (u && !im.getAttribute('src')) im.src = u; }); };
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.tagName === 'IMG') fix(n); n.querySelectorAll('img[src^="/_blob/"]').forEach(fix); } }))).observe(document, { subtree: true, childList: true });
 
   // Account button in the top bar: sign in, or a small menu with backups and sign out

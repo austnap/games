@@ -95,7 +95,7 @@ const Themes = (() => {
     'hitster': { m: 'record', v: ['tops the charts', 'top the charts'], u: 'songs' },
     'monikers': { m: 'mask', v: ['names them all', 'name them all'], t: 'got the names' },
     'azul': { m: 'tile', v: ['lays the best wall', 'lay the best wall'] },
-    'bat-flip-dynasty': { m: 'baseball', wm: 'trophy', v: ['builds a dynasty', 'build a dynasty'], u: 'trophies' },
+    'bat-flip-dynasty': { m: 'baseball', wm: 'trophy', v: ['builds a dynasty', 'build a dynasty'], u: 'trophies', two: [['team', 'Team', ['New York Moneybags']], ['boss', 'Manager', []]] },
     'blank-slate': { m: 'pencil', v: ['fills in the blank', 'fill in the blank'] },
     'bohnanza': { m: 'bean', v: ['sells the most beans', 'sell the most beans'], u: 'coins' },
     'camel-up': { m: 'camel', v: ['backs the right camel', 'back the right camel'], u: 'coins' },
