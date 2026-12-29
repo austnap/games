@@ -223,3 +223,8 @@ button,a,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .nopic{position:relative;overflow:hidden}.nopic i{position:absolute;right:-8%;bottom:-6%;width:62%;opacity:.9;z-index:-1}.nopic{isolation:isolate}.lg .nopic i{display:none}
 @media(max-width:350px){#addg{padding:0 12px;font-size:15px}}
 .pickwall .g.add{display:grid;place-content:center;grid-template-rows:auto}.gh .nopic{background:color-mix(in srgb,var(--t) 78%,#fff);box-shadow:-9px 6px 0 color-mix(in srgb,var(--t) 60%,#000)}
+
+#ghit{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:2px 12px;margin:0 -10px;align-content:start}#edit:has(#ghit:not([hidden])) .db{min-height:min(70vh,560px);align-content:start}
+.lr{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;text-align:left;padding:8px 10px;min-height:68px;border-radius:4px;color:inherit}.lr:hover,.lr:focus-visible{background:var(--tone)}.lr b{display:block;font-weight:800;line-height:1.15;overflow-wrap:anywhere}.lr small{color:var(--soft);font-weight:550;font-size:14px}
+.lp{display:grid;place-items:center;width:56px;height:52px;font-size:30px;font-weight:800}.lp img{max-width:100%;max-height:52px;width:auto;object-fit:contain}.lp svg{width:36px;height:36px}
+#gform{display:grid;gap:inherit}#gform[hidden],#edit .foot[hidden],#ghit[hidden]{display:none}

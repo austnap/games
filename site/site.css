@@ -1,5 +1,7 @@
-/* Only for the public site: sign-in bar and the view-only look */
-main{padding-bottom:40px!important}
-#auth{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;align-items:center;padding:0 16px 120px;color:var(--soft);font-weight:600;font-size:15px}
-#auth button,#auth .fl{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;color:var(--soft);font-weight:650;text-decoration:underline;cursor:pointer}
-.ro #fab,.ro [data-ed],.ro .g.add,.ro #addg,.ro #addplayer,.ro #reel [data-play]{display:none!important}.ro .hs button{pointer-events:none}.ro #auth{padding-bottom:40px}
+/* Only for the public site: the account button and the view-only look */
+#auth{position:relative;margin-left:4px}#nav+#auth{margin-left:auto}
+#auth>button{min-width:44px;min-height:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;color:inherit;font-weight:650}
+#acct{position:absolute;right:0;top:calc(100% + 8px);min-width:190px;padding:6px;background:var(--bg);color:var(--ink);border:2px solid var(--rule);border-radius:4px;z-index:40}
+#acct button,#acct .fl{display:flex;align-items:center;width:100%;min-height:48px;padding:0 14px;color:inherit;font-weight:650;text-align:left;cursor:pointer;border-radius:2px}#acct p{padding:10px 14px;font-weight:500}
+#acct :is(button,.fl):hover{background:var(--tone)}#acct :focus-visible{outline-color:var(--ink)}#acct[hidden]{display:none}
+.ro #fab,.ro [data-ed],.ro .g.add,.ro #addg,.ro #addplayer,.ro #reel [data-play]{display:none!important}.ro .hs button{pointer-events:none}

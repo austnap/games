@@ -19,7 +19,7 @@ Live at **https://games.austin-napierski.com**. Anyone can look. Only editors si
 2. **DNS:** add a CNAME record, host `games`, value `austnap.github.io`.
 3. **Pages domain:** in Settings > Pages, set the custom domain to `games.austin-napierski.com`, then tick **Enforce HTTPS** once it's offered.
 4. **Firebase:** create a project, add a web app and copy its config into `site/firebase-config.js`. Turn on Google sign-in, create a Firestore database, publish `firestore.rules` and add `games.austin-napierski.com` under Authentication > Settings > Authorized domains.
-5. **Data:** sign in at the bottom of the site and tap **Load backup**. It only adds what's missing and never overwrites.
+5. **Data:** sign in at the top right of the site, open the account menu and tap **Load backup**. It only adds what's missing and never overwrites.
 
 ## Adding an editor
 

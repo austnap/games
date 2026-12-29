@@ -45,15 +45,19 @@
   const fix = im => { const s = im.getAttribute('src') || ''; if (!s.startsWith('/_blob/')) return; im.removeAttribute('src'); load(s.slice(7)).then(u => { if (u && !im.getAttribute('src')) im.src = u; }); };
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.tagName === 'IMG') fix(n); n.querySelectorAll('img[src^="/_blob/"]').forEach(fix); } }))).observe(document, { subtree: true, childList: true });
 
-  // Sign-in and backup, at the bottom of the page
-  const say = t => { const b = document.getElementById('auth'); b.textContent = t; setTimeout(bar, 4000); };
+  // Account button in the top bar: sign in, or a small menu with backups and sign out
+  let hush; const say = t => { const b = document.getElementById('toast'); b.textContent = t; b.hidden = false; clearTimeout(hush); hush = setTimeout(() => b.hidden = true, 4000); };
+  const FACE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3 21c0-5 4-7.5 9-7.5s9 2.500 9 7.500z"/></svg>';
   function bar() {
     const b = document.getElementById('auth'); if (!b) return document.addEventListener('DOMContentLoaded', bar, { once: true });
-    b.innerHTML = !user ? '<button data-a="in">Sign in to edit</button>' : editor ? '<label class="fl" tabindex="0">Load backup<input type="file" accept=".json,application/json" hidden></label><button data-a="save">Save backup</button><button data-a="out">Sign out</button>' : 'This account can only look. <button data-a="out">Sign out</button>';
-    b.onclick = e => { const a = e.target.closest('button')?.dataset.a;
+    b.innerHTML = !user ? '<button data-a="in">Sign in</button>' : `<button data-a="menu" aria-label="Account" aria-expanded="false" aria-controls="acct">${FACE}</button><div id="acct" hidden>${editor ? '<button data-a="save">Save backup</button><label class="fl" tabindex="0">Load backup<input type="file" accept=".json,application/json" hidden></label>' : '<p>This account can only look.</p>'}<button data-a="out">Sign out</button></div>`;
+    const menu = b.querySelector('#acct'), open = on => { if (menu) { menu.hidden = !on; b.firstChild.setAttribute('aria-expanded', on); } };
+    document.onpointerdown = e => { if (!b.contains(e.target)) open(false); };
+    b.onkeydown = e => { if (e.key === 'Escape' && menu && !menu.hidden) { open(false); b.firstChild.focus(); } if (/^(Enter| )$/.test(e.key) && e.target.matches('.fl')) { e.preventDefault(); e.target.click(); } };
+    b.onclick = e => { const a = e.target.closest('button')?.dataset.a; if (a === 'menu') return open(menu.hidden); if (a) open(false);
       if (a === 'in') { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); auth.signInWithPopup(p).catch(x => { if (!/popup-closed|cancelled-popup/.test(x?.code)) say(x?.code === 'auth/unauthorized-domain' ? 'Add this address to Authorized domains in Firebase first.' : "Sign-in didn't work. Try again."); }); }
       if (a === 'out') auth.signOut(); if (a === 'save') save(); };
-    const f = b.querySelector('input'); if (f) f.onchange = () => f.files[0] && restore(f.files[0]);
+    const f = b.querySelector('input'); if (f) f.onchange = () => { open(false); if (f.files[0]) restore(f.files[0]); f.value = ''; };
   }
   const KINDS = ['games', 'players', 'plays'];
   async function save() {
