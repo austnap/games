@@ -168,6 +168,7 @@ main button,.main,.line,.chip,#fab{transition:transform .12s}main button:active,
 @media(max-width:620px){.fc b{max-width:100%;position:relative;z-index:1}.row{grid-template-columns:minmax(0,1fr) 52px;gap:10px}.row button.slab{gap:8px;padding:0 26px 0 10px}.slab .mp{width:32px;height:32px}.slab .nm{font-size:19px}
 .pt{gap:8px}.pt button{min-height:92px;padding:6px 4px}.pt .mp{width:40px;height:40px}.pt small:empty{display:none}.pt button.new{min-height:92px}.crown{width:38px;height:26px;top:-13px;left:calc(50% - 19px)}
 .nums strong{font-size:clamp(30px,9.4vw,40px)}.nums{gap:10px}.nums div{overflow-wrap:break-word;font-size:15px}.rule{gap:12px;padding:14px 16px}.rule .faces .mp{width:46px;height:46px}
+}
 @media(max-width:350px){.brand{font-size:14px}#nav a{padding:9px 10px;font-size:16px}.lg{font-size:20px}.mt b{font-size:30px}.mt span{font-size:18px}.slab .nm{font-size:16px}.nums strong{font-size:28px}}
 
 /* teams and full names */
@@ -188,7 +189,7 @@ button,a,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 @media(max-width:350px){.fc strong{font-size:38px}}
 
 /* Each game in its own colours */
-.dh.themed{background-color:var(--t);color:var(--o);background-size:110px;border-bottom:0}.flood{background-size:150px}#log .foot .main:not(:disabled){background:var(--t);color:var(--o)}
+.dh.themed{background-color:var(--t);color:var(--to);background-size:110px;border-bottom:0}.flood{background-size:150px}#log .foot .main:not(:disabled){background:var(--t);color:var(--to)}
 .duo button{display:grid;justify-items:center;align-content:center;gap:8px;min-height:150px;font-weight:850;font-size:20px;border:3px solid var(--rule);background:none;color:var(--ink)}.duo .mp{width:72px;height:72px;transition:transform .25s}.duo button[aria-pressed=true]{background:var(--p);color:var(--o);border-color:var(--p)}.duo button[aria-pressed=true] .mp{transform:scale(1.18) rotate(-7deg)}
 .lvl{position:relative}.lvl>.mp{display:none}
 .sr label{grid-template-columns:minmax(0,1fr) 92px;gap:2px 12px;position:relative}.sr .nmx{font-weight:800;grid-row:1}.sr input{grid-column:2;grid-row:1/3}.lane{grid-column:1;grid-row:2;height:34px;position:relative;border-bottom:4px solid var(--rule);margin-right:4px}.lane i{position:absolute;left:0;bottom:-4px;height:4px;width:100%;background:var(--p);transform:scaleX(var(--x));transform-origin:0 0;transition:transform .45s cubic-bezier(.3,1.3,.5,1)}.lane .mp{position:absolute;width:32px;height:32px;bottom:0;left:calc((100% - 32px)*var(--x));transition:left .45s cubic-bezier(.3,1.3,.5,1)}
@@ -197,3 +198,4 @@ button,a,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .flash{position:absolute;inset:0;background:#fff;z-index:5;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.lane i,.lane .mp,.duo .mp{transition:none}}
 .rule.pair{flex-wrap:wrap;justify-content:space-between;gap:4px 20px;font-size:clamp(20px,3.6vw,36px)}.rule.pair .num{font-size:1em}.duo button[aria-pressed=false]{background:color-mix(in srgb,var(--p) 13%,var(--bg))}.duo button[aria-pressed=false] .mp{filter:drop-shadow(0 1px 1px #0005)}
+@media(prefers-color-scheme:dark){.duo button[aria-pressed=false] .mp{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff9)}}
