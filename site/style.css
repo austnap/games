@@ -291,3 +291,16 @@ button,a,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .hs .sc{display:flex;align-items:center;gap:10px}.thb{width:46px;height:46px;object-fit:cover;border-radius:4px;background:var(--tone);display:block}
 #zoom{background:none;width:auto;max-width:100vw;max-height:100dvh;overflow:hidden}#zoom button{padding:0;display:block}#zoom img{display:block;max-width:100vw;max-height:100dvh;object-fit:contain}#zoom::backdrop{background:#000d}
 .pt small:empty{display:block}
+
+/* Tidying */
+.db label.chip{display:inline-flex;align-items:center}
+#pc{max-height:250px}
+.hint.top{min-height:0}
+.pks>div{align-items:stretch}.pks b{display:flex;align-items:center}
+#pick2 .np{grid-template-columns:minmax(0,1fr) auto}#pick2 .np .main{min-width:96px}
+.hs{margin-top:10px;border-top:1px solid var(--rule)}
+.brand{min-height:44px}
+#shelf .sp:nth-last-child(2) .cr:not(.up){right:4px}
+.pickwall .g b{max-width:100%;hyphens:auto}
+@media(max-width:620px){.hint.top{min-height:3em;display:flex;flex-direction:column;justify-content:flex-end}#shelf .sp:nth-last-child(2) .cr:not(.up){right:12px}}
+@media(max-width:350px){.pickwall .g b{font-size:12.500px;overflow-wrap:anywhere}}
