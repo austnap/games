@@ -25,7 +25,7 @@ window.Pieces = (() => {
     const K = Meeple.kinds[kind], n = N + 1, F = field(K.body), H = new Float32Array(n * n), plain = K.plain;
     if (plain) dome(F, H, 9, .95); else for (const s of K.body) dome(field([s]), H, 24, K.prop ? .5 : .72);
     for (let i = 0; i < H.length; i++) H[i] = Math.sqrt(H[i]); blur(H, 3);
-    if (!plain) { const E = new Float32Array(n * n); for (const [s, c, o] of K.feat) if (o === 1 && c !== '#1d1420' && s[0] === 'e' && s[3] > 4 && s[3] < 16) dome(field([s]), E, 14, .55); for (let i = 0; i < E.length; i++) E[i] = Math.sqrt(E[i]); blur(E, 1); for (let i = 0; i < H.length; i++) H[i] += E[i]; }
+    if (!plain) { const E = new Float32Array(n * n); for (const [s, , , up] of K.feat) if (up) dome(field([s]), E, 6, up); for (const [s, c, o] of K.feat) if (o === 1 && c !== '#1d1420' && s[0] === 'e' && s[3] > 4 && s[3] < 16) dome(field([s]), E, 14, .55); for (let i = 0; i < E.length; i++) E[i] = Math.sqrt(E[i]); blur(E, 1); for (let i = 0; i < H.length; i++) H[i] += E[i]; }
     const pos = [], uv = [], idx = [], at = new Int32Array(n * n).fill(-1), half = plain ? 11 : 4.5, w = v => v / 50, put = p => {
       if (at[p] >= 0) return at[p]; let i = p % n, j = (p - i) / n, h = H[p]; const d = F[p];
       if (d <= 0) { const gx = (F[Math.min(p + 1, F.length - 1)] - F[p - 1]) / 2, gy = (F[Math.min(p + n, F.length - 1)] - F[p - n]) / 2, L = Math.hypot(gx, gy) || 1; i += gx / L * -d * S; j += gy / L * -d * S; h = 0; }
@@ -38,14 +38,19 @@ window.Pieces = (() => {
     // smooth the outline, and carry the edge color around to the back
     for (let k = 0; k < 6; k++) { const o = pos.slice(); for (const [a, l] of next) if (l.length === 2) for (const c of [0, 1]) pos[a * 3 + c] = o[a * 3 + c] * .5 + (o[l[0] * 3 + c] + o[l[1] * 3 + c]) * .25; }
     for (const a of next.keys()) { for (const c of [0, 1]) { pos[(a + m) * 3 + c] = pos[a * 3 + c]; uv[(a + m) * 2 + c] = uv[a * 2 + c]; } }
+    // Armor from behind: the back of the helmet, and the cape over everything else
+    if (K.metal) { const twin = new Map(), at2 = i => { if (!twin.has(i)) { twin.set(i, pos.length / 3); pos.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); uv.push(pos[i * 3 + 1] > 1.13 ? .998 : .002, .002); } return twin.get(i); }; for (let i = front; i < front * 2; i += 3) { const t = [0, 1, 2].map(k => idx[i + k]), y = t.reduce((n, k) => n + pos[k * 3 + 1], 0) / 3; t.forEach((k, j) => { const q = at2(k), c = y > 1.13 ? .998 : .002; if (uv[q * 2] !== c) { pos.push(pos[q * 3], pos[q * 3 + 1], pos[q * 3 + 2]); uv.push(c, .002); idx[i + j] = pos.length / 3 - 1; } else idx[i + j] = q; }); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return geos[kind] = g;
   }
   // The drawing itself, painted on the front
   function skin(kind, color, size = 512) {
-    const c = document.createElement('canvas'), x = c.getContext('2d'), k = size / SPAN; c.width = c.height = size; x.fillStyle = color; x.fillRect(0, 0, size, size); x.setTransform(k, 0, 0, k, -LO * k, -LO * k);
-    if (!Meeple.kinds[kind].plain) for (const [s, f, o] of Meeple.kinds[kind].feat) { x.globalAlpha = o; x.fillStyle = f; x.fill(trace(x, s)); }
+    const c = document.createElement('canvas'), x = c.getContext('2d'), k = size / SPAN; c.width = c.height = size; const K = Meeple.kinds[kind]; x.fillStyle = Meeple.tint(K, 'B', color); x.fillRect(0, 0, size, size); x.setTransform(k, 0, 0, k, -LO * k, -LO * k);
+    if (!K.plain) for (const [s, f, o] of K.feat) { x.globalAlpha = o; x.fillStyle = Meeple.tint(K, f, color);
+      if (K.metal && (f === 'B' || f === 'S')) { const y = typeof s === 'string' ? s.match(/-?[\d.]+/g).map(Number).filter((_, i) => i % 2) : s[0] === 'e' ? [s[2] - s[4], s[2] + s[4]] : [s[3] - s[1] / 2, s[7] + s[1] / 2], a = Math.min(...y), b = Math.max(...y), g = x.createLinearGradient(0, a, 0, b), m = Meeple.metal(f, color); m.forEach((q, i) => g.addColorStop([0, .4, .56, 1][i], q)); x.fillStyle = g; }
+      const q = trace(x, s); x.fill(q); if (f === 'P') { x.strokeStyle = x.fillStyle; x.lineWidth = 5; x.stroke(q); } }
+    if (K.metal) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = color; x.fillRect(0, size - 5, 5, 5); } // seen from behind it's all cape
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
   }
-  function piece(color, kind, size) { const m = new T.Mesh(geo(kind), new T.MeshPhysicalMaterial({ map: skin(kind, color, size), roughness: .42, clearcoat: .5, clearcoatRoughness: .28 })); m.castShadow = m.receiveShadow = true; return m; }
+  function piece(color, kind, size) { const m = new T.Mesh(geo(kind), new T.MeshPhysicalMaterial({ map: skin(kind, color, size), roughness: .42, clearcoat: Meeple.kinds[kind].metal ? 1 : .5, clearcoatRoughness: Meeple.kinds[kind].metal ? .12 : .28 })); m.castShadow = m.receiveShadow = true; return m; }
   return { piece, geo, detail };
 })();

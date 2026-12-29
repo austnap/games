@@ -155,7 +155,7 @@ const Stage = (() => {
     };
     canvas.addEventListener('pointermove', e => { const q = canvas.getBoundingClientRect(); px = (e.clientX - q.left) / q.width * 2 - 1; py = (e.clientY - q.top) / q.height * 2 - 1; canvas.style.cursor = hit(e) ? 'pointer' : ''; });
     canvas.addEventListener('pointerleave', () => { px = py = 0; });
-    canvas.addEventListener('click', e => { const it = hit(e); if (it) { hop(it, true); setTimeout(() => onPick(it.d.id), calm.matches ? 0 : 420); } });
+    canvas.addEventListener('click', e => { const it = hit(e); if (it) { hop(it, true); setTimeout(() => onPick(it.d.id), calm.matches ? 0 : 680); } });
     const ro = new ResizeObserver(size); ro.observe(canvas);
     const io = new IntersectionObserver(e => { api.run(e[0].isIntersecting); }); io.observe(canvas);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) go(); });

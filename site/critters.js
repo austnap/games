@@ -43,7 +43,18 @@ const Critters = (() => {
       feat: [...both('M27 21C26 16 27 12 28 9C33 12 37 15 39 18Z').map(s => dark(s, .25)), ...both('M18 38C28 36 40 40 48 58L50 60C40 58 26 48 18 38Z').map(s => [s, W, .85]), ['M84 56C96 60 98 70 96 78C92 72 86 70 80 70C81 65 82 60 84 56Z', W, .8], [dot(50, 74, 10, 14), W, .5], ...eyes(12, 32, 5), ink(dot(50, 56, 4.6, 3.8))] },
     owl: { name: 'Owl', top: 4,
       body: ['M50 12C62 12 70 8 78 4C78 14 80 20 80 30C84 50 84 78 70 93L30 93C16 78 16 50 20 30C20 20 22 14 22 4C30 8 38 12 50 12Z', ...both(dot(38, 92, 9, 4.5))],
-      feat: [...both('M20 44C32 52 32 76 28 90C16 78 16 58 20 44Z').map(s => dark(s, .16)), ...[[42, 62], [50, 62], [58, 62], [46, 71], [54, 71], [42, 80], [50, 80], [58, 80]].map(([x, y]) => lite(['l', 2.6, x - 3, y, x, y + 5, x + 3, y], .5)), ...eyes(14, 32, 13), ['M45 40L55 40L50 50Z', '#ffc61a', 1], ...both(dot(38, 93, 8, 3)).map(s => [s, '#ffc61a', 1])] }
+      feat: [...both('M20 44C32 52 32 76 28 90C16 78 16 58 20 44Z').map(s => dark(s, .16)), ...[[42, 62], [50, 62], [58, 62], [46, 71], [54, 71], [42, 80], [50, 80], [58, 80]].map(([x, y]) => lite(['l', 2.6, x - 3, y, x, y + 5, x + 3, y], .5)), ...eyes(14, 32, 13), ['M45 40L55 40L50 50Z', '#ffc61a', 1], ...both(dot(38, 93, 8, 3)).map(s => [s, '#ffc61a', 1])] },
+    // Powered armor. B is silver, S a darker silver, P the player's color, G its glow; the last number lifts a plate off the body.
+    armor: { name: 'Armor', top: 3, metal: true, ...(() => {
+      const cape = 'M33 40C26 54 18 70 11 80C8 85 11 88 16 88C36 91 66 91 86 87C92 86 93 82 89 78C80 68 73 54 67 40Z', torso = 'M29 40C36 35 64 35 71 40C75 47 70 57 65 67L35 67C30 57 25 47 29 40Z', helm = 'M50 2C66 2 73 11 72 23C71 34 62 40 50 40C38 40 29 34 28 23C27 11 34 2 50 2Z';
+      const boot = ['l', 14, 42, 66, 40, 77, 38.5, 86, 19], toe = dot(37, 90, 11, 4.5), arm = ['l', 11, 26, 45, 14, 53, 17, 63, 13], fist = dot(17.5, 67, 7, 6.5), pad = dot(26, 41, 11.5, 8.5, -.25), jet = 'M31 92L43 92L41 99L37 96L33 99Z', seam = (s, o = .45) => [s, D, o];
+      return { body: [cape, ...both(jet, boot, toe), torso, ...both(arm, fist, pad), helm],
+        feat: [[cape, 'P', 1], ...[24, 34, 66, 77].map((x, i) => dark(['l', 2.4, x + (50 - x) * .45, 62, x, 78, x - (50 - x) * .12, 92], .13)), ...both(jet).map(s => [s, 'G', 1]), ...both(boot, toe).map(s => [s, 'B', 1]), [torso, 'B', 1], ...both(arm, fist, pad).map(s => [s, 'B', 1]), [helm, 'B', 1],
+          ['M40 38L60 38L58 43L42 43Z', D, 1], ...both('M49 43.5L49 53C43 53.5 36 51 32.5 47C33.5 43.5 40 42.5 49 43.5Z').map(s => [s, 'B', 1, .5]), ...both('M49 55L49 59.5C43 59 38.5 57.5 36 54.5L34.5 50.5C39 53.5 43.5 54.8 49 55Z').map(s => [s, 'S', 1, .4]), seam(['l', 1.8, 50, 43, 50, 52, 50, 62], .8),
+          ['M34 62.5L66 62.5L65 67.5L35 67.5Z', D, 1], [dot(50, 65, 4.6), D, 1], [dot(50, 65, 3.4), 'G', 1], ['M50 71L46 91L54 91Z', D, .55],
+          ...both(['l', 1.8, 16, 44, 25, 50, 36, 46]).map(s => seam(s)), ...both(['l', 2.8, 11.5, 59, 17, 61.5, 23.5, 59.5]).map(s => [s, 'G', 1]), ...both('M33 73L48 73L47.5 78L40.5 82L32.5 78Z').map(s => [s, 'S', 1, .5]), ...both(['l', 2.4, 31, 85.5, 39, 87, 46.5, 85.5]).map(s => [s, 'G', 1]),
+          ['M32 17.5L50 25L68 17.5C69 25 66 30 61.5 33.5L50 38.5L38.5 33.5C34 30 31 25 32 17.5Z', D, 1], ...both('M34.5 20.5L47.5 26L46 31.5L37 28Z').map(s => [s, 'G', 1, .5]), ['M42.5 33.5L50 36.5L57.5 33.5L55 38.5L50 40L45 38.5Z', 'S', 1, .5], ...both('M49 4L49 22.5L31 15C34 8 41 4 49 4Z').map(s => [s, 'B', 1, .45]), ...both(['l', 1.6, 30, 27, 33, 33, 39, 37]).map(s => seam(s, .35))] };
+    })() }
   };
 })();
 
@@ -64,10 +75,14 @@ const Meeple = (() => {
     return [...L, ...cap(x2, y2, dir(1), w2 / 2), ...Q.reverse(), ...cap(x1, y1, dir(0) + Math.PI, w / 2)];
   }
   const el = (s, x = '') => typeof s === 'string' ? `<path d="${s}"${x}/>` : s[0] === 'e' ? `<ellipse cx="${R(s[1])}" cy="${R(s[2])}" rx="${R(s[3])}" ry="${R(s[4])}"${s[5] ? ` transform="rotate(${R(s[5] * 180 / Math.PI)} ${R(s[1])} ${R(s[2])})"` : ''}${x}/>` : `<path d="M${limb(s).map(p => R(p[0]) + ' ' + R(p[1])).join('L')}Z"${x}/>`;
+  // Armor has colors of its own; everything else is simply the player's color
+  const mix = (h, w) => /^#[0-9a-f]{6}$/i.test(h) ? '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - w) + 255 * w).toString(16).padStart(2, '0')).join('') : h, inky = c => c === '#1d1420' || c === '#2a2030';
+  const metal = (f, c) => inky(c) ? f === 'B' ? ['#6b6075', '#453b4f', '#352c3e', '#574c61'] : ['#51475b', '#352c3e', '#2a2232', '#433a4d'] : f === 'B' ? ['#fbfcfe', '#d5dce5', '#aab5c3', '#e6ebf1'] : ['#d3dae3', '#a5b0be', '#8390a1', '#bcc6d2'];
+  const tint = (K, f, c) => f === 'P' ? c : f === 'G' ? inky(c) ? '#ffffff' : /^#fff/.test(c) ? '#8a5cf0' : mix(c, .22) : f === 'B' || f === 'S' ? K.metal ? metal(f, c)[1] : c : f;
   const made = {}, art = k => made[k] ||= { b: kinds[k].body.map(s => el(s)).join(''), f: kinds[k].feat.map(([s, c, o]) => el(s, ` fill="${c}"${o < 1 ? ` opacity="${o}"` : ''}`)).join('') };
   const has = k => Object.hasOwn(kinds, k) && !kinds[k].prop ? k : 'meeple', any = k => Object.hasOwn(kinds, k) ? k : 'meeple';
   // Ready-made 3D pictures, one for each piece and player color. Anything else falls back to the flat drawing.
   const TINT = { '#d92f26': 'red', '#1f5bd8': 'blue', '#ffc61a': 'yellow', '#ffc21a': 'yellow', '#17814a': 'green', '#7a39c4': 'purple', '#f58220': 'orange', '#f27aae': 'pink', '#0b7f8c': 'teal', '#e8dfd0': 'bone', '#3a2f3d': 'black', '#4fb3e8': 'sky', '#ff7a66': 'coral', '#a3cf2b': 'lime', '#8a5230': 'brown', '#6f7b8a': 'slate', '#fff': 'white', '#1d1420': 'ink' };
-  const svg = (fill, kind) => { const k = any(kind); if (TINT[fill] && !kinds[k].prop) return `<svg class="mp s3" viewBox="0 0 100 100" aria-hidden="true"><image href="${window.PIECE_ART?.[k + '-' + TINT[fill]] || `pieces/${k}-${TINT[fill]}.webp`}" width="100" height="100"/></svg>`; const a = art(k); return `<svg class="mp ${k === 'meeple' ? 'pl' : ''}" viewBox="0 0 100 100" aria-hidden="true"><g fill="${fill}">${a.b}</g><g>${a.f}</g></svg>`; };
-  return { kinds, has, any, limb, svg, d };
+  const svg = (fill, kind) => { const k = any(kind); if (TINT[fill] && !kinds[k].prop) return `<svg class="mp s3" data-mk="${k}" data-mc="${fill}" viewBox="0 0 100 100" aria-hidden="true"><image href="${window.PIECE_ART?.[k + '-' + TINT[fill]] || `pieces/${k}-${TINT[fill]}.webp`}" width="100" height="100"/></svg>`; const a = art(k); return `<svg class="mp ${k === 'meeple' ? 'pl' : ''}" viewBox="0 0 100 100" aria-hidden="true"><g fill="${fill}">${a.b}</g><g>${kinds[k].metal ? a.f.replace(/fill="([BSPG])"/g, (_, f) => `fill="${tint(kinds[k], f, fill)}"`) : a.f}</g></svg>`; };
+  return { kinds, has, any, limb, svg, d, tint, metal };
 })();
