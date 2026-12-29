@@ -64,7 +64,7 @@ Scrabble|h|2-4|90|Word, Hand management|Spell words and hunt for big squares.|pe
 Scythe|h|1-5|90-120|Engine building, Area control|Run a faction in a strange 1920s Europe.|shield
 Sequence|T|2-12|30|Team, Card game|Get five chips in a row.|cards
 Set|h|1-20|30|Real time|Spot three cards that match or all differ.|cards
-Sheriff of Nottingham|h|3-5|60|Bluffing, Party|Sneak goods past the sheriff.|shield
+Sheriff of Nottingham|h|3-6|60|Bluffing, Party|Sneak goods past the sheriff.|shield
 Skyjo|l|2-8|30|Card game, Party|Swap cards to get the lowest score.|cards
 Spirit Island|c|1-4|90-120|Co-op, Area control|Island spirits drive out the invaders.|leaf
 Spot It!|n|2-8|15|Party, Real time|Be first to spot the match.|lens

@@ -48,6 +48,11 @@ const Themes = (() => {
     medal: ['#ffc21a', [o(50, 66, 29), ...both('M30 2L48 2L58 40L44 44Z')], [...of('#7a55b0', ...both('M30 2L46 2L56 38L45 42Z')), ...wt('M50 48L55 60L68 61L58 69L62 82L50 75L38 82L42 69L32 61L45 60Z')]],
     dial: ['#e8d9c0', ['M4 76C4 14 96 14 96 76Z', box(4, 74, 92, 12)], [...of('#e2574c', 'M50 74L24 38C32 30 40 28 47 28Z'), ...of('#f2b632', 'M50 74L47 28C54 27 60 29 65 32Z'), ...of('#1d2b57', 'M50 74L65 32C72 35 77 40 80 45Z'), ...ink(l(4, 50, 74, 58, 26), o(50, 74, 7))]],
     dice: ['#f4f4f4', ['M20 10L80 10C88 10 90 14 90 20L90 80C90 88 86 90 80 90L20 90C12 90 10 86 10 80L10 20C10 12 14 10 20 10Z'], ink(o(30, 30, 8), o(70, 30, 8), o(50, 50, 8), o(30, 70, 8), o(70, 70, 8))],
+    bubble: ['#1f7fe0', ['M22 10L78 10C92 10 96 18 96 30L96 52C96 66 90 72 78 72L52 72L26 94L30 72L22 72C10 72 4 66 4 52L4 30C4 18 10 10 22 10Z'], [...wt('M43 20L57 20L54 46L46 46Z', o(50, 57, 6))]],
+    house: ['#1f9d55', ['M50 8L96 46L86 46L86 92L14 92L14 46L4 46Z', box(68, 12, 12, 24)], [...dk('M50 8L96 46L86 46L86 92L70 92L70 46Z'), ...wt(box(24, 52, 16, 16)), ...ink(box(48, 58, 16, 34))]],
+    sack: ['#b98a4e', ['M38 24C28 14 32 6 42 10C48 4 56 4 60 10C70 6 74 14 64 24C88 38 96 62 92 78C88 94 74 96 50 96C26 96 12 94 8 78C4 62 14 38 38 24Z'], [...of('#d92f26', l(6, 37, 26, 65, 26)), ...of('#ffc61a', o(50, 62, 17)), ...dk(o(50, 62, 10)), ...wt(l(4, 20, 58, 20, 46, 30, 40))]],
+    record: ['#241b2c', [o(50, 50, 45)], [...[36, 29].map(r => [o(50, 50, r), '#fff', .1]), ...of('#ff3d9a', o(50, 50, 17)), ...of('#35d6e8', o(50, 50, 9)), ...ink(o(50, 50, 3)), ...wt(l(4, 18, 36, 22, 24, 34, 18))]],
+    mask: ['#f27aae', ['M8 16C34 24 66 24 92 16C98 60 80 92 50 96C20 92 2 60 8 16Z'], [...ink('M20 40C26 32 36 34 40 42C34 40 26 40 20 40Z', 'M80 40C74 32 64 34 60 42C66 40 74 40 80 40Z', 'M26 58C40 66 60 66 74 58C72 80 60 86 50 86C40 86 28 80 26 58Z'), ...of('#fff', 'M32 63C44 67 56 67 68 63L66 70C56 73 44 73 34 70Z')]],
     mascot: ['#f58220', [o(34, 26, 18), o(66, 26, 18), o(50, 48, 34, 32), l(16, 36, 74, 30, 92), l(16, 64, 74, 70, 92)], [...wt(o(38, 42, 8), o(62, 42, 8)), ...ink(o(40, 42, 4), o(60, 42, 4), l(4, 38, 58, 50, 68, 62, 58)), ...of('#2f7a35', box(18, 26, 64, 6))]]
   };
   for (const k in A) Meeple.kinds['x-' + k] = { prop: true, color: A[k][0], top: 5, body: A[k][1], feat: A[k][2] };
@@ -66,6 +71,11 @@ const Themes = (() => {
     'decrypto': { m: 'lock', v: ['cracks the code', 'crack the code'], t: 'cracked it', end: { any: ['2 interceptions', 'The others slipped twice'] } },
     'poetry-for-neanderthals': { m: 'club', v: ['talks good', 'talk good'], t: 'talk good' },
     'wavelength': { m: 'dial', v: ['reads minds', 'read minds'], t: 'read minds' },
+    'anomia': { m: 'bubble', v: ['blurts it out first', 'blurt it out first'], u: 'cards' },
+    'monopoly-deal': { m: 'house', v: ['closes the deal', 'close the deal'] },
+    'sheriff-of-nottingham': { m: 'sack', v: ['fools the sheriff', 'fool the sheriff'], u: 'gold', c: ['#4f9d2f', '#d92f26', '#e0a92b', '#7b3fa0'] },
+    'hitster': { m: 'record', v: ['tops the charts', 'top the charts'], u: 'songs' },
+    'monikers': { m: 'mask', v: ['names them all', 'name them all'], t: 'got the names' },
     'azul': { m: 'tile', v: ['lays the best wall', 'lay the best wall'] },
     'bat-flip-dynasty': { m: 'baseball', wm: 'trophy', v: ['builds a dynasty', 'build a dynasty'], u: 'trophies' },
     'blank-slate': { m: 'pencil', v: ['fills in the blank', 'fill in the blank'] },
@@ -101,6 +111,11 @@ const Themes = (() => {
   // Players, minutes and a line about each game. A game's own fields win over these.
   const I = {
     '7-wonders': ['3-7', '30', 'Draft cards to build an ancient city over three ages.'],
+    'anomia': ['3-6', '25-30', 'Match symbols, then blurt out an answer before the other person.'],
+    'monopoly-deal': ['2-5', '15', 'Collect three property sets while everyone tries to steal them.'],
+    'sheriff-of-nottingham': ['3-6', '60', 'Bluff and bribe your way past the sheriff with a bag of goods.'],
+    'hitster': ['2-10', '30+', 'Hear a song and guess where it fits in your timeline.'],
+    'monikers': ['4-16', '30-60', 'Describe names, then use one word, then only act them out.'],
     'avalon': ['5-10', '30', 'Loyal knights go on quests while hidden traitors try to sink them.'],
     'azul': ['2-4', '30-45', 'Draft colorful tiles and fill your wall in tidy patterns.'],
     'bat-flip-dynasty': ['1-6', '45-90', 'Draft a baseball roster, roll dice and chase trophies.'],
