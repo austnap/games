@@ -112,7 +112,7 @@ const Themes = (() => {
     'carcassonne': { m: 'castle', v: ['holds the land', 'hold the land'] },
     'got-five': { m: 'lens', v: ['names all five', 'name all five'] },
     'grab-the-mic': { m: 'mic', v: ['drops the mic', 'drop the mic'] },
-    'heat-pedal-to-the-metal': { m: 'flag', v: ['takes the checkered flag', 'take the checkered flag'] },
+    'heat-pedal-to-the-metal': { m: 'flag', podium: true, v: ['takes the checkered flag', 'take the checkered flag'] },
     'hot-streak': { m: 'mascot', v: ['beats the odds', 'beat the odds'], u: 'money' },
     'magical-athlete': { m: 'medal', v: ['takes the gold', 'take the gold'] },
     'quacks': { m: 'pot', v: ['brews the best potion', 'brew the best potion'] },

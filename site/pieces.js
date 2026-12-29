@@ -23,7 +23,7 @@ window.Pieces = (() => {
   function geo(kind) {
     if (geos[kind]) return geos[kind];
     const K = Meeple.kinds[kind], n = N + 1, F = field(K.body), H = new Float32Array(n * n), plain = K.plain;
-    if (plain) dome(F, H, 9, .95); else for (const s of K.body) dome(field([s]), H, 24, K.prop ? .5 : .72);
+    if (plain) dome(F, H, 9, .95); else for (const s of K.body) dome(field([s]), H, 24, K.prop && !K.own ? .5 : .72);
     for (let i = 0; i < H.length; i++) H[i] = Math.sqrt(H[i]); blur(H, 3);
     const flat = H.slice(), behind = []; // the back leaves out eyes and anything else raised on the front
     if (!plain) { const E = new Float32Array(n * n); for (const [s, , , up] of K.feat) if (up) dome(field([s]), E, 6, up); for (const [s, c, o] of K.feat) if (o === 1 && c !== '#1d1420' && s[0] === 'e' && s[3] > 4 && s[3] < 16) dome(field([s]), E, 14, .55); for (let i = 0; i < E.length; i++) E[i] = Math.sqrt(E[i]); blur(E, 1); for (let i = 0; i < H.length; i++) H[i] += E[i]; }

@@ -8,6 +8,8 @@ const Stats = (() => {
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   };
 
+  // People who played but weren't named
+  const extra = x => Math.max(0, (x.count || 0) - x.sides.reduce((n, s) => n + s.players.length, 0));
   function compute(players, games, plays) {
     const G = Object.fromEntries(games.map(g => [g.id, g]));
     const P = {};
@@ -32,13 +34,14 @@ const Stats = (() => {
       const sides = x.sides.map(s => ({ ...s, players: s.players.filter(id => P[id]) })).filter(s => s.players.length);
       if (!sides.length) continue;
       const all = sides.flatMap(s => s.players);
-      const coop = g.mode === 'coop';
+      const coop = g.mode === 'coop', more2 = extra(x), known = x.sides.some(s => s.win) || !!x.other; // with no winner on record nobody wins or loses
       for (const s of sides) for (const id of s.players) {
         const p = P[id]; p.plays++; p.last = x.at;
         const bg = p.byGame[g.id] ||= { plays: 0, wins: 0 };
         bg.plays++; if (s.win) bg.wins++;
         if (coop) { s.win ? p.coopW++ : p.coopL++; continue; }
-        p.comp++; p.chance += 1 / sides.length;
+        if (!known) continue;
+        p.comp++; p.chance += 1 / (sides.length + (g.mode === 'solo' ? more2 : 0));
         if (s.win) { p.wins++; p.streak = Math.max(0, p.streak) + 1; p.best = Math.max(p.best, p.streak); }
         else p.streak = Math.min(0, p.streak) - 1;
         p.form.push(s.win ? 1 : 0);
@@ -76,7 +79,7 @@ const Stats = (() => {
         if (ws.length) {
           const best = ws.reduce((a, b) => (low ? b.score < a.score : b.score > a.score) ? b : a);
           mark('g:' + g.id + ':score', { type: low ? 'low' : 'high', game: g.id, num: best.score, holders: best.players, at: x.at, play: x.id }, low ? less : more);
-          if (ls.length === L.length && ls.length) {
+          if (!more2 && ls.length === L.length && ls.length) {
             const second = ls.reduce((a, b) => (low ? b.score < a.score : b.score > a.score) ? b : a);
             const m = Math.abs(best.score - second.score);
             const o = { game: g.id, num: m, holders: best.players, against: second.players, line: best.score + ' to ' + second.score, at: x.at, play: x.id };
@@ -103,7 +106,7 @@ const Stats = (() => {
   const most = o => { const e = Object.entries(o).sort((a, b) => b[1] - a[1])[0]; return e ? { id: e[0], n: e[1] } : null; };
 
   // Group scores: the most a group of this size can get, and what the result is called.
-  const boards = (g, s) => g.coop?.per && s.parts ? Object.keys(s.parts).length : s.players.length; // teammates share one board
+  const boards = (g, s) => g.coop?.per && s.parts ? Object.keys(s.parts).length : Math.max(s.players.length, s.n || 0); // teammates share one board
   const coopMax = (g, n) => g.coop?.max || (g.coop?.per || 0) * n;
   function rate(g, score, n) { const max = coopMax(g, n) || 1, v = g.coop.pct ? score / max * 100 : score; return { score, max, pct: score / max, name: (g.coop.tiers.find(t => v >= t[0]) || ['', ''])[1] }; }
 
@@ -114,7 +117,7 @@ const Stats = (() => {
       if (g.mode === 'coop') { if (x.sides[0]?.win) coopW++; continue; }
       for (const s of x.sides) for (const id of s.players) if (st.P[id]) { seen[id] = (seen[id] || 0) + 1; if (s.win) tally[id] = (tally[id] || 0) + 1; }
       const w = x.sides.filter(s => s.win).flatMap(s => s.players).filter(id => st.P[id]), key = w.slice().sort().join();
-      if (key) run = run && run.key === key ? { key, ids: w, n: run.n + 1 } : { key, ids: w, n: 1 };
+      if (key) run = run && run.key === key ? { key, ids: w, n: run.n + 1 } : { key, ids: w, n: 1 }; else if (x.other) run = null;
     }
     const board = Object.keys(seen).map(id => ({ id, wins: tally[id] || 0, plays: seen[id] })).sort((a, b) => b.wins - a.wins || a.plays - b.plays);
     const top = board[0]?.wins || 0, champs = top ? board.filter(b => b.wins === top).map(b => b.id) : [];
@@ -165,6 +168,6 @@ const Stats = (() => {
       types: Object.entries(types).map(([t, o]) => ({ type: t, ...lone(o, 2) })).filter(t => t.id).sort((a, b) => b.n - a.n), fresh: games.filter(g => !st.sorted.some(x => x.game === g.id)) };
   }
 
-  return { compute, gameInfo, duel, fun, coopMax, rate, boards, impact, most, MIN, nightKey };
+  return { compute, gameInfo, duel, fun, coopMax, rate, boards, extra, impact, most, MIN, nightKey };
 })();
 if (typeof module !== 'undefined') module.exports = Stats;

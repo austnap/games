@@ -171,6 +171,9 @@ const Stage = (() => {
 
   // Soft pictures for smoke, sparks and beams of light
   const paint2 = f => { let t; return () => t ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 128; f(c.getContext('2d')); const q = new T.CanvasTexture(c); q.colorSpace = T.SRGBColorSpace; return q; })(); };
+  const leather = paint2(x => { x.fillStyle = '#ef7d1c'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#1d1420'; x.lineWidth = 3; for (const u of [0, 32, 64, 96, 128]) { x.beginPath(); x.moveTo(u, 0); x.lineTo(u, 128); x.stroke(); } x.beginPath(); x.moveTo(0, 64); x.lineTo(128, 64); x.stroke(); });
+  const glass = paint2(x => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#d92f26'; x.lineWidth = 7; x.strokeRect(4, 4, 120, 120); x.strokeRect(42, 56, 44, 44); });
+  const plates = {}, plate = (k, h) => plates[k] ||= (() => { const c = document.createElement('canvas'); c.width = 364; c.height = Math.round(200 * h); const x = c.getContext('2d'); x.fillStyle = '#fff6ef'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#1d1420'; x.font = `900 ${Math.min(150, c.height * .74)}px Archivo, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(k, 182, c.height * .54); const q = new T.CanvasTexture(c); q.colorSpace = T.SRGBColorSpace; return q; })();
   const soft = paint2(x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(.35, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
   const ray = paint2(x => { for (let y = 0; y < 128; y++) { const a = y / 127, w = 6 + (1 - a) * 58, g = x.createLinearGradient(64 - w, 0, 64 + w, 0), o = a * .9 + .02; g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, `rgba(255,255,255,${o})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(64 - w, y, w * 2, 1); } });
 
@@ -183,37 +186,69 @@ const Stage = (() => {
     function stop() { cancelAnimationFrame(raf); raf = 0; if (group) { scene.remove(group); group = null; } bits = []; }
     // heroes: colour and kind of the winning pieces. lost: true tips them over instead.
     // art: the game's drawing, which rains down on a win. prop: what lands on everyone when the game wins.
+    // The dunk: a hoop, a ball on fire, and a player who jumps up and slams it through. It goes around again after a while.
+    const RIM = 2.95, HX = .5, HY = 1.98;
+    function hoop(g, fl) {
+      const x = g.position.x + 1.62, z = g.position.z, add = (geo, mat, px, py, pz, rx = 0) => { const q = new T.Mesh(geo, mat); q.position.set(px, py, pz); q.rotation.x = rx; q.castShadow = true; group.add(q); return q; }, std = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .5, ...o });
+      add(new T.CylinderGeometry(.07, .09, RIM + .5, 14), std('#2a2229'), x, (RIM + .5) / 2, z - .78); const board = add(new T.BoxGeometry(1.35, .92, .07), [0, 1, 2, 3, 4, 5].map(k => k === 4 ? std('#fff', { map: glass() }) : std('#fff')), x, RIM + .4, z - .5), rim = add(new T.TorusGeometry(.4, .04, 10, 32), std('#ff5a1f', { emissive: '#7a1c00', emissiveIntensity: .5 }), x, RIM, z, Math.PI / 2);
+      const net = add(new T.CylinderGeometry(.38, .25, .5, 12, 3, true), new T.MeshBasicMaterial({ color: '#fff', wireframe: true, transparent: true, opacity: .85 }), x, RIM - .27, z); net.castShadow = false;
+      const ball = new T.Mesh(new T.SphereGeometry(.31, 28, 20), std('#fff', { map: leather(), emissive: '#ff5a00', emissiveIntensity: .28 })); ball.castShadow = true; group.add(ball); const v = new T.Vector3(), H = { t: 0, hit: false, free: false }, x0 = g.position.x;
+      const fire = Array.from({ length: 46 }, (_, i) => { const s = new T.Sprite(new T.SpriteMaterial({ map: soft(), transparent: true, opacity: 0, depthWrite: false, color: ['#ff3d00', '#ff8a00', '#ffd23f'][i % 3] })); s.renderOrder = 3 + i % 3; group.add(s); return { s, a: i / 46, x: 0, y: -9, z: 0, k: Math.random() * 6.28, r: .8 + Math.random() * .5, big: 1 }; });
+      const hold = () => ball.position.set(g.position.x + HX * 1.12, g.position.y + HY * 1.12 + .2, z + .16);
+      // Returns true while it is moving the player itself
+      H.step = (o, dt) => {
+        H.t += dt; const a = H.t, up = .8, slam = up + .5, drop = slam + .42, down = drop + .3, reach = RIM + .42 - HY * 1.12 - .2;
+        if (a < up) { if (a > .48) { o.q += (-.3 - o.q) * Math.min(1, dt * 16); o.qv = 0; } g.position.set(x0, fl, z); return a > .48; }
+        if (a < slam) { const k = (a - up) / (slam - up), e = 1 - (1 - k) ** 2; if (!H.jump) { H.jump = true; o.qv = 5; } g.position.x = x0 + (x - HX * 1.12 - x0) * k; g.position.y = fl + (reach + .3) * e; o.m.rotation.y = -.25 * k; o.m.rotation.z = .16 * Math.sin(k * Math.PI); return true; }
+        if (!H.hit) { H.hit = H.free = true; shaker(.75); H.land(9); v.set(.35, -7.5, 1.1); ball.position.set(x, RIM + .1, z); o.qv = -6; for (const p of fire) { p.big = 1.9; } H.wob = 1; }
+        if (a < drop) { g.position.y = fl + reach - .12 + Math.sin((a - slam) * 9) * .05; o.m.rotation.z = Math.sin((a - slam) * 9) * .1; return true; }
+        if (a < down) { const k = (a - drop) / (down - drop); g.position.y = fl + (reach - .12) * (1 - k * k); g.position.x = x - HX * 1.12 + (x0 - x + HX * 1.12) * k; o.m.rotation.y = -.25 * (1 - k); o.m.rotation.z = 0; return true; }
+        if (!H.down) { H.down = true; g.position.set(x0, fl, z); o.vy = 0; o.qv = -6; }
+        if (a > 5.2) Object.assign(H, { t: .1, hit: false, free: false, jump: false, down: false }); return false;
+      };
+      H.burn = (dt, o) => {
+        if (!H.free) hold(); else { v.y -= 17 * dt; ball.position.addScaledVector(v, dt); ball.rotation.x += v.z * dt * 3; ball.rotation.z -= v.x * dt * 3; if (ball.position.y < .31) { ball.position.y = .31; v.y = Math.abs(v.y) < 1.2 ? 0 : v.y * -.62; v.x *= .82; v.z *= .7; } }
+        H.wob = (H.wob || 0) * Math.exp(-dt * 3.2); const wb = Math.sin(H.t * 34) * .09 * H.wob; board.rotation.x = wb; rim.rotation.x = Math.PI / 2 + wb * 2; net.scale.set(1 + H.wob * .25, 1 + H.wob * .5, 1 + H.wob * .25);
+        const n0 = o.landed ? 1 : .8; for (const p of fire) { p.a += dt * 2.1 * p.r; if (p.a >= 1) { p.a %= 1; p.k = Math.random() * 6.28; const r = Math.random() * .27; p.x = ball.position.x + Math.cos(p.k) * r; p.y = ball.position.y - .12 + Math.random() * .3; p.z = ball.position.z + (Math.random() < .3 ? .3 : -.2); p.vx = (H.free ? v.x : 0) * .1; p.big += (1 - p.big) * .5; } const b = 1 - p.a; p.s.position.set(p.x + Math.sin(p.k + p.a * 6) * .07, p.y + p.a * .95 * p.big, p.z); p.s.scale.setScalar((.12 + .42 * b) * p.big); p.s.material.opacity = n0 * Math.min(1, b * 1.4) * .85; }
+      };
+      H.land = i => landing(i); return H;
+    }
+    let shaker = () => {}, landing = () => {};
     function play({ heroes, palette, lost, onLand, art, prop }) {
       stop(); group = new T.Group(); scene.add(group);
       const w = canvas.clientWidth, h = canvas.clientHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
       geos[2]?.dispose(); geos[2] = bodyGeo(Meeple.has(heroes[0]?.kind)).clone().scale(.2, .2, .2); geos[3]?.dispose(); geos[3] = geos[4] = bodyGeo(Meeple.any(art)).clone().translate(0, -.9, 0).scale(.27, .27, .27); const artMat = new T.MeshStandardMaterial({ color: Meeple.kinds[Meeple.any(art)].color || '#ffc61a', roughness: .5 });
-      const n = heroes.length, gap = 1.75, f = Math.tan(cam.fov * Math.PI / 360), two = n > 3 && w < h, front = two ? Math.ceil(n / 2) : n, UP = 2.3; // a crowd on a phone stands in two rows
+      const stepped = !lost && heroes.some(h => h.step), TOP = [0, 1.55, 1, .6], hoops = !lost && !stepped && heroes.some(h => Meeple.kinds[Meeple.any(h.kind)].fx === 'dunk');
+      const n = heroes.length, gap = 1.75, f = Math.tan(cam.fov * Math.PI / 360), two = !stepped && n > 3 && w < h, front = two ? Math.ceil(n / 2) : n, UP = 2.3; // a crowd on a phone stands in two rows
       if (two) { const s = new T.Mesh(new T.BoxGeometry((n - front) * gap + .5, UP, 1.2), new T.MeshStandardMaterial({ color: '#fff', roughness: .8 })); s.position.set(0, UP / 2, -1.7); s.receiveShadow = s.castShadow = true; group.add(s); }
-      const dist = Math.max((front * gap + 1.7) / 2 / f / cam.aspect, (two ? 6.4 : 5.4) / 2 / f);
-      const ms = heroes.map((c, i) => { const m = piece(c.hex, c.kind), g = new T.Group(); g.add(m); const back = i >= front, m0 = back ? n - front : front, k = back ? i - front : i; g.position.set((k - (m0 - 1) / 2) * gap, 9 + i * 1.1, back ? -1.6 : 0); group.add(g); return { g, m, fl: back ? UP : 0, vy: -6, q: 0, qv: 0, landed: false, tip: 0, tv: 0 }; });
+      if (stepped) for (const k of [1, 2, 3]) { const s = new T.Mesh(new T.BoxGeometry(1.82, TOP[k], 1.5), [0, 1, 2, 3, 4, 5].map(q => new T.MeshStandardMaterial(q === 4 ? { map: plate(k, TOP[k]), roughness: .8 } : { color: '#fff6ef', roughness: .8 }))); s.position.set([0, 0, -1.86, 1.86][k], TOP[k] / 2, 0); s.castShadow = s.receiveShadow = true; group.add(s); }
+      const dist = Math.max((stepped ? 6 : front * gap + 1.7 + (hoops ? 1.5 : 0)) / 2 / f / cam.aspect, (stepped ? 6.1 : two ? 6.4 : hoops ? 6.6 : 5.4) / 2 / f);
+      const ms = heroes.map((c, i) => { const dunk = !lost && !stepped && Meeple.kinds[Meeple.any(c.kind)].fx === 'dunk', m = piece(c.hex, dunk ? 'x-dunk' : c.kind), g = new T.Group(); g.add(m); const back = i >= front, m0 = back ? n - front : front, k = back ? i - front : i; g.position.set(c.step ? [0, 0, -1.86, 1.86][c.step] : (k - (m0 - 1) / 2) * gap - (dunk ? .75 : 0), 9 + (c.step ? (3 - c.step) * 5 : i * 1.1), back ? -1.6 : 0); group.add(g); return { g, m, dunk: dunk ? hoop(g, back ? UP : 0) : null, fl: c.step ? TOP[c.step] : back ? UP : 0, vy: -6, q: 0, qv: 0, landed: false, tip: 0, tv: 0 }; });
       const N = lost ? 0 : 110, mats = palette.map(c => new T.MeshStandardMaterial({ color: c, roughness: .5 }));
       for (let i = 0; i < N; i++) { const m = new T.Mesh(geos[i % 5], i % 5 > 2 && i % 2 ? artMat : mats[i % mats.length]); m.visible = false; m.castShadow = i % 3 === 0; group.add(m); bits.push({ m, v: new T.Vector3(), w: new T.Vector3(), on: false }); }
       let P = null; if (lost && prop) { P = { m: piece(Meeple.kinds[prop].color, prop), y: 13, vy: 0, hit: false }; P.m.scale.setScalar(1.3); P.m.position.set(0, 13, 1.7); P.m.rotation.z = .3; group.add(P.m); }
       // Two characters bring their own show when they win: a smoking crater, and sweeping stage lights
-      const fx = lost ? [] : ms.map((o, i) => [o, Meeple.kinds[Meeple.any(heroes[i].kind)].fx]).filter(q => q[1]), puffs = [], beams = [];
+      const fx = lost ? [] : ms.map((o, i) => [o, Meeple.kinds[Meeple.any(heroes[i].kind)].fx]).filter((q, i) => q[1] && !(heroes[i].step > 1)), puffs = [], beams = [];
       for (const [o, k] of fx) if (k === 'embers') for (let i = 0; i < 34; i++) { const smoke = i < 12, s = new T.Sprite(new T.SpriteMaterial({ map: soft(), color: smoke ? '#2a2229' : i % 3 ? '#ff7a1a' : '#ffd34d', transparent: true, opacity: 0, depthWrite: false, ...(smoke ? {} : { blending: T.AdditiveBlending }) })); s.position.z = -9; group.add(s); puffs.push({ s, o, smoke, a: Math.random(), x: Math.random() * 2 - 1, r: .7 + Math.random() * .6 }); }
-        else for (let i = 0; i < 4; i++) { const g = new T.PlaneGeometry(1, 1); g.translate(0, .5, 0); const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: ray(), color: i % 2 ? '#2fe0dc' : '#ff5cae', transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); m.scale.set(2.6, 9, 1); m.renderOrder = -1; group.add(m); beams.push({ m, o, i }); }
+        else if (k === 'spots') for (let i = 0; i < 4; i++) { const g = new T.PlaneGeometry(1, 1); g.translate(0, .5, 0); const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: ray(), color: i % 2 ? '#2fe0dc' : '#ff5cae', transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); m.scale.set(2.6, 9, 1); m.renderOrder = -1; group.add(m); beams.push({ m, o, i }); }
       const show = dt => {
+        for (const o of ms) o.dunk?.burn(dt, o);
         for (const p of puffs) { p.a += dt * (p.smoke ? .34 : .55) * p.r; if (p.a > 1) { p.a -= 1; p.x = Math.random() * 2 - 1; } const a = p.a, on = p.o.landed ? Math.min(1, t * .5) : 0, g = p.o.g.position; p.s.position.set(g.x + p.x * .16 + Math.sin(a * 5 + p.x * 4) * .22 * a + p.x * a * .4, g.y + 1.82 + a * (p.smoke ? 1.5 : 1.8), g.z - .05 + (p.smoke ? -.15 : .12)); p.s.scale.setScalar(p.smoke ? .3 + a * .75 : .11 * (1.2 - a)); p.s.material.opacity = on * Math.sin(Math.PI * Math.min(1, a * 1.02)) * (p.smoke ? .5 : 1); }
         for (const q of beams) { const k = q.i < 2 ? -1 : 1, g = q.o.g.position; q.m.position.set(g.x + (q.i - 1.5) * .9, g.y - .3, g.z - 1.2 - q.i * .05); q.m.rotation.z = -k * .25 + Math.sin(t * 1.5 + q.i * 1.7) * .42; q.m.material.opacity += ((q.o.landed ? .5 : 0) - q.m.material.opacity) * Math.min(1, dt * 4); }
       };
-      let shake = 0, last = 0, t = 0, landed = 0, rain = 0;
+      let shake = 0, last = 0, t = 0, landed = 0, rain = 0; shaker = v => shake = v; landing = i => onLand && onLand(i);
       const burst = x => { const k = Math.ceil(N * .6 / n); for (const p of bits.filter(p => !p.on).slice(0, k)) {
         p.on = p.m.visible = true; const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 5;
         p.m.position.set(x + Math.cos(a) * .5, .2, Math.sin(a) * .4); p.v.set(Math.cos(a) * s, 5 + Math.random() * 7, Math.sin(a) * s * .55); p.w.set(Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6); } };
+      const spring = (o, dt) => { o.qv += (-o.q * 230 - o.qv * 13) * dt; o.q += o.qv * dt; const q = Math.max(-.45, Math.min(.35, o.q)); o.m.scale.set(1.12 * (1 - q * .5), 1.12 * (1 + q), 1.12 * (1 - q * .5)); };
       const step = dt => {
         t += dt;
         if (P && t > 1) { P.vy -= 30 * dt; P.y += P.vy * dt; if (P.y <= .02) { P.y = .02; if (!P.hit) { P.hit = true; shake = .9; onLand && onLand(-1); } P.vy *= -.22; } P.m.position.y = P.y; P.m.rotation.z += ((P.hit ? .08 : .3) - P.m.rotation.z) * Math.min(1, dt * 8); }
         for (const o of ms) {
+          if (o.dunk && o.landed && o.dunk.step(o, dt)) { spring(o, dt); continue; }
           o.vy -= 34 * dt; o.g.position.y += o.vy * dt;
           if (o.g.position.y <= o.fl) { if (o.vy < -3) { o.qv -= o.landed ? 2.5 : 7; if (!o.landed) { o.landed = true; landed++; shake = .34; burst(o.g.position.x); onLand && onLand(landed - 1); } o.vy *= -.27; } else o.vy = 0; o.g.position.y = o.fl; }
-          o.qv += (-o.q * 230 - o.qv * 13) * dt; o.q += o.qv * dt; const q = Math.max(-.45, Math.min(.35, o.q));
-          o.m.scale.set(1.12 * (1 - q * .5), 1.12 * (1 + q), 1.12 * (1 - q * .5));
+          spring(o, dt);
           if (lost && (P ? P.hit : t > 1.5)) { o.tv += (4 + o.tip * 9) * dt; o.tip = Math.min(1.5, o.tip + o.tv * dt); if (o.tip >= 1.5) o.tv *= -.3; o.m.rotation.x = -o.tip; }
           else if (!lost && landed === n) o.m.rotation.y = Math.sin((t - 1) * 1.1) * .34;
         }
@@ -224,7 +259,7 @@ const Stage = (() => {
         }
         show(dt); shake *= Math.exp(-dt * 7);
       };
-      const draw = () => { const z = dist + 2.2 - Math.min(1, t / 1.2) * 1.5; cam.position.set(Math.sin(t * 60) * shake, (two ? 2.9 : 2.1) + Math.cos(t * 73) * shake, z); cam.lookAt(0, two ? 1.9 : 1.02, 0); r.render(scene, cam); };
+      const draw = () => { const z = dist + 2.2 - Math.min(1, t / 1.2) * 1.5; cam.position.set(Math.sin(t * 60) * shake, (two ? 2.9 : stepped || hoops ? 2.5 : 2.1) + Math.cos(t * 73) * shake, z); cam.lookAt(0, two ? 1.9 : stepped || hoops ? 1.55 : 1.02, 0); r.render(scene, cam); };
       if (calm.matches) { for (let i = 0; i < 300; i++) step(.01); shake = 0; draw(); return; }
       const loop = now => { const dt = Math.min(.033, (now - last) / 1000 || .016); last = now; step(dt / 2); step(dt / 2); draw(); raf = requestAnimationFrame(loop); };
       raf = requestAnimationFrame(loop);
