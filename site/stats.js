@@ -121,8 +121,13 @@ const Stats = (() => {
     let group = null, level = null, clues = null;
     if (g.coop?.kind === 'score') { const r = plays.filter(x => x.sides[0]?.score != null).map(x => ({ ...rate(g, x.sides[0].score, boards(g, x.sides[0])), play: x })); if (r.length) group = { best: r.reduce((a, b) => b.pct > a.pct ? b : a), avg: r.reduce((t, x) => t + x.pct, 0) / r.length, last: r.at(-1), n: r.length };
       const c = {}; for (const x of plays) for (const [ids, v] of Object.entries(x.sides[0]?.parts || {})) for (const id of ids.split('+')) if (st.P[id]) { c[id] ||= { id, t: 0, n: 0 }; c[id].t += v; c[id].n++; } clues = Object.values(c).map(x => ({ ...x, avg: x.t / x.n })).sort((a, b) => b.avg - a.avg || b.n - a.n); }
-    if (g.coop?.kind === 'level') { const won = plays.filter(x => x.sides[0]?.win && x.level).map(x => +x.level); level = { top: won.length ? Math.max(...won) : 0 }; }
-    return { group, level, clues, plays, board, champs, top, coopW, coopL: g.mode === 'coop' ? plays.length - coopW : 0, run, score: st.records['g:' + g.id + ':score'], best: st.records['g:' + g.id + ':streak'] };
+    // Levels: logged plays, plus wins and losses marked straight on the board (g.marks: { level: [won, lost] }), which have no date or players
+    let marked = 0;
+    if (g.coop?.kind === 'level') { const by = {}; for (const [n, [w, l]] of Object.entries(g.marks || {})) { by[n] = [w, l]; marked += w + l; coopW += w; }
+      for (const x of plays) if (x.level) (by[x.level] ||= [0, 0])[x.sides[0]?.win ? 0 : 1]++;
+      const won = Object.keys(by).filter(n => by[n][0]).map(Number); level = { by, top: won.length ? Math.max(...won) : 0, beaten: won.length }; }
+    const total = plays.length + marked, lostAll = g.mode === 'coop' ? total - coopW : 0;
+    return { group, level, clues, plays, board, champs, top, coopW, coopL: lostAll, total, run, score: st.records['g:' + g.id + ':score'], best: st.records['g:' + g.id + ':streak'] };
   }
 
   // What changed because of one play: rank moves, crown change, records set.
