@@ -97,10 +97,58 @@ const Themes = (() => {
     'ticket-to-ride': { m: 'train', v: ['rules the rails', 'rule the rails'], c: ['#b3321f', '#d9b25a', '#17814a'] },
     'lords-of-waterdeep': { m: 'shield', v: ['runs the city', 'run the city'], c: ['#2563b0', '#f58220', '#e0a92b', '#7a39c4'] }
   };
+
+  // Players, minutes and a line about each game. A game's own fields win over these.
+  const I = {
+    '7-wonders': ['3-7', '30', 'Draft cards to build an ancient city over three ages.'],
+    'avalon': ['5-10', '30', 'Loyal knights go on quests while hidden traitors try to sink them.'],
+    'azul': ['2-4', '30-45', 'Draft colorful tiles and fill your wall in tidy patterns.'],
+    'bat-flip-dynasty': ['1-6', '45-90', 'Draft a baseball roster, roll dice and chase trophies.'],
+    'blank-slate': ['3-8', '20-35', 'Fill in the blank and hope exactly one person matches you.'],
+    'blood-on-the-clocktower': ['5-20', '30-120', 'A town hunts for the demon hiding among them.'],
+    'bohnanza': ['3-7', '45', 'Trade, plant and sell beans without shuffling your hand.'],
+    'bomb-busters': ['2-5', '30', 'Work out which wires are safe and defuse the bomb together.'],
+    'camel-up': ['3-8', '30-45', 'Bet on a camel race where camels ride on each other.'],
+    'captain-sonar': ['2-8', '45-60', 'Two submarine crews hunt each other in real time.'],
+    'carcassonne': ['2-5', '35-45', 'Lay tiles and claim roads, cities and fields.'],
+    'cascadia': ['1-4', '30-45', 'Match habitats and animals to build a wild landscape.'],
+    'catan': ['3-4', '60-90', 'Trade and build your way across the island.'],
+    'coup': ['2-6', '15', 'Lie about your cards and knock everyone else out.'],
+    'decrypto': ['3-8', '15-45', 'Give clues your team gets and the other team can\'t crack.'],
+    'dnup': ['2-5', '15-20', 'Empty your hand as cards flip and change value.'],
+    'dune-imperium': ['1-4', '60-120', 'Send agents, build a deck and fight over the spice.'],
+    'dune-imperium-uprising': ['1-6', '60-120', 'More spies, sandworms and fights for control of the desert.'],
+    'everdell': ['1-4', '40-80', 'Gather supplies and build a woodland city through the seasons.'],
+    'flip-7': ['3+', '20', 'Keep flipping cards, but a repeat number busts you.'],
+    'got-five': ['2-4', '15', 'Everyone sees your five numbers but you. Work them out first.'],
+    'grab-the-mic': ['2-10', '15+', 'See a word, grab the mic and sing a song with it.'],
+    'heat-pedal-to-the-metal': ['1-6', '30-60', 'Race classic cars and manage your engine\'s heat.'],
+    'hot-streak': ['2-9', '20', 'Bet on four clumsy mascots stumbling to the finish.'],
+    'just-one': ['3-7', '20', 'Write a one-word clue. Matching clues get thrown out.'],
+    'lords-of-waterdeep': ['2-5', '60-120', 'Recruit adventurers and finish quests to run the city.'],
+    'magical-athlete': ['2-6', '30', 'Draft racers with wild powers, then roll and race.'],
+    'mysterium': ['2-7', '45', 'A silent ghost sends visions to help you solve the murder.'],
+    'poetry-for-neanderthals': ['2-12', '15', 'Give clues with short words or get hit with a stick.'],
+    'quacks': ['2-4', '45-60', 'Pull ingredients from a bag and hope your pot doesn\'t blow.'],
+    'scout': ['2-5', '15-20', 'Play sets and runs, but you can\'t rearrange your hand.'],
+    'secret-hitler': ['5-10', '45', 'Liberals look for the hidden fascists before it\'s too late.'],
+    'skull': ['3-6', '15-45', 'Bet how many discs you can flip without hitting a skull.'],
+    'sky-team': ['2', '15-20', 'Pilot and co-pilot land a plane without saying what they rolled.'],
+    'so-clover': ['3-6', '30', 'Link pairs of words on your clover for the group to solve.'],
+    'space-base': ['2-5', '60', 'Roll dice and collect rewards on everyone\'s turn.'],
+    'splendor': ['2-4', '30', 'Collect gems to buy cards that make the next ones cheaper.'],
+    'tapple': ['2-8', '15', 'Name something in the category before the timer runs out.'],
+    'the-chameleon': ['3-8', '15', 'One player doesn\'t know the secret word and has to fake it.'],
+    'the-crew-mission-deep-sea': ['2-5', '20', 'Win the right tricks together with almost no talking.'],
+    'ticket-to-ride': ['2-5', '30-60', 'Collect cards and claim train routes across the map.'],
+    'wavelength': ['2-12', '30-45', 'Guess where a clue falls on a scale between two opposites.'],
+    'wingspan': ['1-5', '40-70', 'Attract birds that set off chains of powers.']
+  };
   const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), none = { m: 'dice' };
   const of2 = g => G[slug(g.name)] || none;
   const art = (k, fill) => Meeple.svg(fill || Meeple.kinds['x-' + k].color, 'x-' + k);
   // The game's drawing as a quiet pattern
   const pats = {}, pattern = g => { const k = of2(g).m; return pats[k] ||= `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150"><g opacity=".2">${[[10, 14, -14], [84, 88, 12]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r} 27 27) scale(.54)">${Meeple.svg('#fff', 'x-' + k).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>`).join('')}</g></svg>`).replace(/'/g, '%27')}")`; };
-  return { of: of2, art, pattern, all: G, props: A };
+  const info = g => { const d = I[slug(g.name)] || []; return { who: g.who || d[0] || '', mins: g.mins || d[1] || '', about: g.about || d[2] || '' }; };
+  return { info, of: of2, art, pattern, all: G, props: A };
 })();
