@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// House league: anyone can look, only editors can change things.
+// The Shelf: anyone can look, only editors can change things.
 // Editors are Google accounts whose verified email hashes (SHA-256, lowercase
 // hex) are listed here and in site/firebase-config.js.
 service cloud.firestore {

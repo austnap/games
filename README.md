@@ -1,4 +1,4 @@
-# House league
+# The Shelf
 
 A phone-first board game tracker: wins, records, history and real scoring for each game. Plain HTML, CSS and JavaScript with no build step.
 

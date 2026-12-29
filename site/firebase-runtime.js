@@ -58,7 +58,7 @@
   const KINDS = ['games', 'players', 'plays'];
   async function save() {
     const out = {}; for (const k of KINDS) { out[k] = {}; (await fs.collection(k).get()).forEach(d => out[k][d.id] = d.data()); }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' })); a.download = `house-league-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' })); a.download = `the-shelf-${new Date().toISOString().slice(0, 10)}.json`; a.click();
   }
   // Adds what's in the file. Things already here are left alone, so nothing logged on the site is overwritten.
   async function restore(file) {
