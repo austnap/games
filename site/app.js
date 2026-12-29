@@ -44,9 +44,27 @@
   function paint() {
     if (mode === 'loading') return; const top = st.ranked.find(p => p.wins), lead = top && by(top.id), r = document.documentElement.style;
     r.setProperty('--c', lead ? col(lead)[1] : '#d92f26'); r.setProperty('--on', lead ? col(lead)[2] : '#fff'); r.setProperty('--c-ink', lead && col(lead)[2] !== '#fff' ? '#fff' : '#1d1420');
-    $('brandmark').innerHTML = Meeple.svg('currentColor'); if (view === 'games') wall(); if (view === 'game') gamePage(); if (view === 'players') players(lead, top);
+    $('brandmark').innerHTML = Meeple.svg('currentColor'); if (view === 'games') { welcome(); wall(); } if (view === 'game') gamePage(); if (view === 'players') players(lead, top);
   }
   const facts2 = g => { const i = Themes.info(g); return [i.who && `${esc(i.who)} players`, i.mins && `${esc(i.mins)} min`].filter(Boolean).map(t => `<span>${t}</span>`).join(''); };
+  // The shelf at the top: a few boxes, with the players standing around them
+  let shelfKey = null, hopT = 0;
+  function welcome() {
+    const E = $('shelf'), n = Math.max(3, Math.min(8, Math.floor(innerWidth / 175))), today = new Date().toDateString(), mix = t => { let h = 7; for (const x of today + t) h = (h * 31 + x.charCodeAt(0)) >>> 0; return h; };
+    const gs = S.games.filter(src).sort((x, y) => mix(x.id) - mix(y.id)), rec = gs.slice().sort((x, y) => lastUsed(y.id) - lastUsed(x.id)).filter(g => lastUsed(g.id)).slice(0, 2), B = [...rec, ...gs.filter(g => !rec.includes(g))].slice(0, n).sort((x, y) => mix(x.name) - mix(y.name));
+    const ps = [...S.players].sort((x, y) => (y.kind !== 'meeple') - (x.kind !== 'meeple') || mix(x.id) - mix(y.id)).slice(0, B.length ? B.length + 1 : n + 1), key = JSON.stringify([B.map(g => g.id + g.box), ps.map(p => [p.id, p.kind, p.color, p.show])]);
+    const l = st.sorted.at(-1), g = l && game(l.game), b = $('lastp'); b.hidden = !g;
+    if (g) { const th = Themes.of(g), W = l.sides.filter(x => x.win).flatMap(x => x.players).map(by).filter(Boolean), s0 = l.sides[0]; b.dataset.g = g.id; b.innerHTML = `<b>${day(l.at)}</b><span>${g.coop?.kind === 'score' ? s0.score == null ? `Played ${esc(g.name)}` : `${s0.score} of ${Stats.rate(g, s0.score, Stats.boards(g, s0)).max} at ${esc(g.name)}` : g.mode === 'coop' ? `${esc(s0.win ? th.win || 'Won' : th.lose || 'Lost')} at ${esc(g.name)}` : `${say(list(W.slice(0, 4).map(p => p.name)))} won ${esc(g.name)}`}</span>`; }
+    if (key === shelfKey) return; const fresh = shelfKey === null; shelfKey = key;
+    const who = (p, up) => p ? `<button type="button" class="cr ${up ? 'up' : ''}" data-who="${esc(p.id)}" aria-label="${esc(p.show)}">${mp(p)}</button>` : ''; let k = 0;
+    E.innerHTML = (B.length ? B.map((g, i) => `<div class="sp"><button type="button" class="bx" data-g="${esc(g.id)}" aria-label="${esc(g.name)}">${pic(g)}</button>${who(ps[k++], i % 2)}</div>`).join('') : ps.map(p => `<div class="sp">${who(p)}</div>`).join('')) + '<i class="plank"></i>';
+    if (calm.matches || !fresh) return; const im = [...E.querySelectorAll('img')]; im.forEach(i => i.loading = 'eager'); E.style.visibility = 'hidden';
+    Promise.race([Promise.all(im.map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 1200))]).then(() => { E.style.visibility = '';
+      E.querySelectorAll('.bx').forEach((e, i) => e.animate([{ transform: `translateY(-460px) rotate(${i % 2 ? 9 : -9}deg)` }, { transform: 'none', offset: .55, easing: 'ease-out' }, { transform: `translateY(-16px) rotate(${i % 2 ? -2 : 2}deg)`, offset: .75, easing: 'ease-in' }, { transform: 'none' }], { duration: 700, delay: i * 90, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'backwards' }));
+      E.querySelectorAll('.cr').forEach((e, i) => e.animate([{ transform: 'translateY(130%) scale(.7)', opacity: 0 }, { transform: 'translateY(-22%) scale(1.06,.96)', opacity: 1, offset: .65 }, { transform: 'none' }], { duration: 460, delay: 560 + i * 90, easing: 'ease-out', fill: 'backwards' })); });
+    clearInterval(hopT); hopT = setInterval(() => { if (view !== 'games' || document.hidden || scrollY > 400) return; const c = [...E.querySelectorAll('.cr')]; hop2(c[Math.floor(Math.random() * c.length)]); }, 2600);
+  }
+  const hop2 = e => e && !calm.matches && e.firstElementChild.animate([{ transform: 'none' }, { transform: 'scale(1.12,.84)', offset: .18 }, { transform: 'translateY(-30px) rotate(-8deg) scale(.96,1.06)', offset: .5 }, { transform: 'scale(1.12,.86)', offset: .82 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' });
   let moving = false, wallHtml = null, pageHtml = null;
   function wall() {
     const old = landed ? Motion.spots($('wall').querySelectorAll('[data-g]')) : null;
@@ -70,7 +88,7 @@
     if (html !== pageHtml || !$('v-game').firstChild) { $('v-game').innerHTML = html; pageHtml = html; }
   }
   const fitName = () => { const h = $('hero'); if (h.clientWidth) fit($('bigname'), h.clientWidth * .96, h.clientHeight * .36); };
-  addEventListener('resize', () => { fitName(); if (!replaying && view === 'players') race(); });
+  addEventListener('resize', () => { if (view === 'games' && mode !== 'loading') welcome(); fitName(); if (!replaying && view === 'players') race(); });
   function players(lead) {
     $('bigname').textContent = lead ? lead.name : 'Game on'; $('herotext').textContent = lead ? '' : S.players.length ? '' : 'Log a game to add players'; fitName();
     const pod = st.order.slice(0, 5).map(p => ({ id: p.id, name: by(p.id).name, hex: col(by(p.id))[1], kind: by(p.id).kind, rank: p.rank, v: p.wins, sub: n1(p.wins, 'win') }));
@@ -271,7 +289,7 @@
     route(); scrollTo(0, view === 'games' && was === 'game' ? from : 0);
     if (view === 'game' && !Reveal.open) Motion.gameIn($('v-game'), start); if (view === 'games' && was === 'game') Motion.fly(tile(wasG), start, { ms: 480 }); if (view === 'players') { stage?.drop(); Motion.playersIn($('v-players')); }
   });
-  $('fab').onclick = () => view === 'game' ? openLog(gid) : pickGame(); $('gq').oninput = () => { moving = true; wall(); }; $('spin').onclick = mood; $('reel').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('again' in b.dataset) return reel(); if ('kind' in b.dataset) { kind = b.dataset.kind || null; chosen = null; Sound.tick(); return reel(); } if ('mood' in b.dataset) return mood(); $('reel').close(); if ('play' in b.dataset) openLog(chosen.id); }; $('types').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { only = only === b.dataset.t ? null : b.dataset.t; moving = true; Sound.tick(); wall(); } }; $('addplayer').onclick = () => editPlayer(); $('replay').onclick = replay;
+  $('fab').onclick = () => view === 'game' ? openLog(gid) : pickGame(); $('gq').oninput = () => { moving = true; wall(); }; $('spin').onclick = mood; $('lastp').onclick = () => location.hash = 'g-' + $('lastp').dataset.g; $('shelf').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.g) return location.hash = 'g-' + b.dataset.g; hop2(b); Sound.tick(); setTimeout(() => person(b.dataset.who), calm.matches ? 0 : 420); }; $('reel').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('again' in b.dataset) return reel(); if ('kind' in b.dataset) { kind = b.dataset.kind || null; chosen = null; Sound.tick(); return reel(); } if ('mood' in b.dataset) return mood(); $('reel').close(); if ('play' in b.dataset) openLog(chosen.id); }; $('types').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { only = only === b.dataset.t ? null : b.dataset.t; moving = true; Sound.tick(); wall(); } }; $('addplayer').onclick = () => editPlayer(); $('replay').onclick = replay;
   $('wall').onclick = e => { const b = e.target.closest('button'); if (!b) return; 'add' in b.dataset ? editGame() : location.hash = 'g-' + b.dataset.g; };
   $('v-game').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('ed' in b.dataset) editGame(game(gid)); else if (b.dataset.play) openLog(gid, S.plays.find(p => p.id === b.dataset.play)); };
   const snd = () => { $('sound').textContent = Sound.on ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', Sound.on); }; snd(); $('sound').onclick = () => { Sound.toggle(); snd(); };
