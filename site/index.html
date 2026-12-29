@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>House league</title>
+<meta name="description" content="Board game wins, records and history.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="site.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#d92f26">
+</head><body>
+<header id="top"><a class="brand" href="#games"><span id="brandmark"></span>House league</a><nav id="nav" aria-label="Sections"><a href="#games">Games</a><a href="#players">Players</a></nav></header>
+<main>
+  <section id="v-games" class="view"><div class="band"><div class="find"><input id="gq" type="search" placeholder="Find a game" aria-label="Find a game" hidden><button id="spin" class="main" type="button" hidden>Pick for us</button></div><div id="types" aria-label="Game types"></div><div id="wall" class="wall"><p class="empty">Loading your games</p></div></div></section>
+  <section id="v-game" class="view" hidden></section>
+  <section id="v-players" class="view" hidden>
+    <div id="hero"><div id="bigname" aria-hidden="true"></div><canvas id="podium" aria-hidden="true"></canvas><div id="flat" hidden></div><p id="herotext"></p></div>
+    <div class="band"><div class="head"><h2 id="racehead">Wins</h2><div class="acts"><button id="replay" class="line" type="button">Replay</button><button id="addplayer" class="line" type="button">Add player</button></div></div><ol id="race"></ol></div>
+    <div class="band tone" id="factband"><div id="facts" class="facts"></div></div>
+    <div class="band minor"><button id="sound" class="line" type="button">Sound on</button></div>
+  </section>
+</main>
+<footer id="auth"></footer>
+<button id="fab" type="button">Log a game</button>
+<dialog id="log" aria-label="Log a game"></dialog>
+<dialog id="live" aria-label="Live scoreboard"></dialog>
+<dialog id="person" aria-label="Player"></dialog>
+<dialog id="reel" aria-label="Picking a game"></dialog>
+<dialog id="edit" aria-label="Edit"></dialog>
+<div id="reveal" hidden role="dialog" aria-modal="true" aria-label="Result"></div>
+<div id="toast" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script src="vendor/firebase/firebase-app-compat.js"></script>
+<script src="vendor/firebase/firebase-auth-compat.js"></script>
+<script src="vendor/firebase/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="firebase-runtime.js"></script>
+<script src="stats.js"></script>
+<script src="demo.js"></script>
+<script src="stage.js"></script>
+<script src="motion.js"></script>
+<script src="show.js"></script>
+<script src="app.js"></script>
+</body></html>

@@ -1,0 +1,5 @@
+/* Only for the public site: sign-in bar and the view-only look */
+main{padding-bottom:40px!important}
+#auth{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;align-items:center;padding:0 16px 120px;color:var(--soft);font-weight:600;font-size:15px}
+#auth button,#auth .fl{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;color:var(--soft);font-weight:650;text-decoration:underline;cursor:pointer}
+.ro #fab,.ro [data-ed],.ro .g.add,.ro #addplayer,.ro #reel [data-play]{display:none!important}.ro .hs button{pointer-events:none}.ro #auth{padding-bottom:40px}
