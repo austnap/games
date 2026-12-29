@@ -1,33 +1,33 @@
 // The 3D parts: the podium on the front page and the falling meeple in the winner reveal.
-const Meeple = (() => {
-  // Right half of the piece, head to foot, in a 100 by 100 box. The left half mirrors it.
-  const half = [[60, 5, 67, 12, 67, 21], [67, 27, 65, 31, 63, 34.5], [76, 38.5, 95, 46, 95, 54.5], [95, 61.5, 84, 62.5, 72, 61.5], [71, 64, 73, 69, 76.5, 75], [81.5, 83, 87, 90, 87, 93], [87, 95.4, 85, 96, 82, 96], [75, 96, 68, 96, 61, 96], [57.5, 96, 56, 94, 55, 91.5], [53.4, 86.5, 51.6, 83, 50, 83]];
-  const pts = [[50, 5]]; half.forEach(c => pts.push([c[4], c[5]]));
-  const left = half.map((c, i) => { const s = pts[i]; return [c[2], c[3], c[0], c[1], s[0], s[1]]; }).reverse()
-    .map(c => [100 - c[0], c[1], 100 - c[2], c[3], 100 - c[4], c[5]]);
-  const segs = [...half, ...left];
-  const d = 'M50 5' + segs.map(c => 'C' + c.join(' ')).join('') + 'Z';
-  const svg = (fill, cls = '') => `<svg class="mp ${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="${d}" fill="${fill}"/><path d="M50 5C60 5 67 12 67 21C67 27 65 31 63 34.5C76 38.5 95 46 95 54.5C95 61.5 84 62.5 72 61.5C71 64 73 69 76.5 75C81.5 83 87 90 87 93C87 95.4 85 96 82 96L70 96C70 76 60 66 57 52C54 38 58 20 50 5Z" fill="#000" opacity=".14"/></svg>`;
-  return { segs, svg, d };
-})();
-
 const Stage = (() => {
   const T = window.THREE;
   let ok = !!T;
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
   if (!ok) return { ok: false };
 
-  let geo;
-  const meepleGeo = () => {
-    if (geo) return geo;
-    const s = new T.Shape(), X = x => (x - 50) / 50, Y = y => (96 - y) / 50;
-    s.moveTo(X(50), Y(5)); Meeple.segs.forEach(c => s.bezierCurveTo(X(c[0]), Y(c[1]), X(c[2]), Y(c[3]), X(c[4]), Y(c[5])));
-    geo = new T.ExtrudeGeometry(s, { depth: .42, bevelEnabled: true, bevelThickness: .09, bevelSize: .06, bevelSegments: 5, curveSegments: 14 });
-    geo.translate(0, .06, -.21); geo.computeVertexNormals();
-    return geo;
+  // A piece in 3D: the outline cut thick like wood, with its face laid on the front.
+  const X = x => (x - 50) / 50, Y = y => (96 - y) / 50, geos3 = {}, mats3 = {};
+  const outline = s => {
+    const p = new T.Shape();
+    if (Array.isArray(s) && s[0] === 'e') p.absellipse(X(s[1]), Y(s[2]), s[3] / 50, s[4] / 50, 0, Math.PI * 2, false, -(s[5] || 0));
+    else if (Array.isArray(s)) Meeple.limb(s).forEach(([x, y], i) => i ? p.lineTo(X(x), Y(y)) : p.moveTo(X(x), Y(y)));
+    else for (const [, k, v] of s.matchAll(/([MCL])([^MCLZ]*)/g)) { const n = v.match(/-?[\d.]+/g).map(Number), q = n.map((a, i) => i % 2 ? Y(a) : X(a)); if (k === 'M') p.moveTo(...q); else for (let i = 0, w = k === 'C' ? 6 : 2; i < q.length; i += w) k === 'C' ? p.bezierCurveTo(...q.slice(i, i + 6)) : p.lineTo(...q.slice(i, i + 2)); }
+    return p;
+  };
+  const bodyGeo = k => {
+    if (geos3[k]) return geos3[k];
+    const g = new T.ExtrudeGeometry(Meeple.kinds[k].body.map(outline), { depth: .42, bevelEnabled: true, bevelThickness: .09, bevelSize: k === 'meeple' ? .06 : .035, bevelSegments: 5, curveSegments: 14 });
+    g.translate(0, k === 'meeple' ? .06 : .035, -.21); return geos3[k] = g;
   };
   const paint = c => new T.MeshPhysicalMaterial({ color: c, roughness: .42, clearcoat: .55, clearcoatRoughness: .3 });
-  const meeple = color => { const m = new T.Mesh(meepleGeo(), paint(color)); m.castShadow = m.receiveShadow = true; return m; };
+  const piece = (color, kind) => {
+    const k = Meeple.any(kind), K = Meeple.kinds[k], m = new T.Mesh(bodyGeo(k), paint(color)); m.castShadow = m.receiveShadow = true; m.userData.top = Y(K.top) + .06;
+    if (!K.plain) K.feat.forEach(([s, c, o], i) => {
+      const f = new T.Mesh(geos3[k + i] ||= new T.ShapeGeometry(outline(s), 14), mats3[c + o] ||= new T.MeshStandardMaterial({ color: c, roughness: .5, transparent: o < 1, opacity: o, depthWrite: o === 1, side: T.DoubleSide }));
+      f.position.set(0, .035, .303 + i * .0025); f.renderOrder = i; f.receiveShadow = true; m.add(f);
+    });
+    return m;
+  };
 
   const crown = () => {
     const g = new T.Group(), mat = new T.MeshStandardMaterial({ color: '#ffc21a', roughness: .25, metalness: .55, emissive: '#7a4a00', emissiveIntensity: .35, side: T.DoubleSide });
@@ -85,9 +85,10 @@ const Stage = (() => {
       const front = new T.Mesh(new T.PlaneGeometry(1.8, 1.8), new T.MeshStandardMaterial({ map: it.tex, roughness: .8, clippingPlanes: [ground] }));
       front.position.z = .756; front.receiveShadow = true;
       it.col = new T.Mesh(box, side); it.col.castShadow = it.col.receiveShadow = true;
-      it.m = meeple(d.hex); it.front = front; g.add(it.col, front, it.m); g.userData.id = d.id; scene.add(g);
+      it.m = piece(d.hex, d.kind); it.front = front; g.add(it.col, front, it.m); g.userData.id = d.id; scene.add(g);
       return it;
     };
+    const g3 = (it, d) => { it.g.remove(it.m); it.m = piece(d.hex, d.kind); it.g.add(it.m); };
     const count = () => Math.min(data.length, W < 560 ? 3 : 5);
     function layout(first) {
       const n = count(), show = data.slice(0, n), ids = new Set(show.map(d => d.id));
@@ -97,7 +98,7 @@ const Stage = (() => {
       show.forEach((d, i) => {
         let it = items.get(d.id), fresh = !it;
         if (fresh) { it = make(d); items.set(d.id, it); it.y = 7 + i * .8; it.x = (slots[i] + shift) * 2.12; it.delay = first ? .15 + (n - 1 - i) * .16 : 0; }
-        const changed = it.d.name !== d.name || it.d.sub !== d.sub || it.d.rank !== d.rank; it.d = d;
+        const changed = it.d.name !== d.name || it.d.sub !== d.sub || it.d.rank !== d.rank; if (it.d.kind !== d.kind) { g3(it, d); } it.d = d;
         if (changed || fresh) face(it); it.m.material.color.set(d.hex);
         it.tx = (slots[i] + shift) * 2.12; it.th = i === 0 ? 2.7 : 1.55 + .85 * (d.v - low) / span; it.crown = d.rank === 1;
       });
@@ -128,7 +129,7 @@ const Stage = (() => {
         it.m.position.y = it.y; it.m.scale.set(.88 * (1 - q * .5), .88 * (1 + q), .88 * (1 - q * .5));
         it.m.rotation.y = -it.x * .055 + it.spin;
         it.m.position.z = .05;
-        if (it.crown) { cr.visible = true; cr.position.set(it.x, it.y + 1.82 * .88 * (1 + q) + .05 + Math.max(0, -it.squash), .05); cr.rotation.y = t * .5; cr.rotation.z = .09; }
+        if (it.crown) { cr.visible = true; cr.position.set(it.x, it.y + it.m.userData.top * .88 * (1 + q) + .05 + Math.max(0, -it.squash), .05); cr.rotation.y = t * .5; cr.rotation.z = .09; }
       }
       if (!order.some(i => i.crown && i.delay <= 0)) cr.visible = false;
       if (t > hopAt && order.length && !calm.matches) { hopAt = t + 2.6 + Math.random() * 3; if (hopAt > 4) hop(order[Math.floor(Math.random() * order.length)], false); }
@@ -150,7 +151,7 @@ const Stage = (() => {
     const ray = new T.Raycaster(), hit = e => {
       const q = canvas.getBoundingClientRect();
       ray.setFromCamera(new T.Vector2((e.clientX - q.left) / q.width * 2 - 1, -((e.clientY - q.top) / q.height * 2 - 1)), cam);
-      const h = ray.intersectObjects(order.map(i => i.g), true)[0]; return h && order.find(i => i.g === h.object.parent);
+      const h = ray.intersectObjects(order.map(i => i.g), true)[0]; let o = h?.object; while (o && !o.userData.id) o = o.parent; return o && order.find(i => i.g === o);
     };
     canvas.addEventListener('pointermove', e => { const q = canvas.getBoundingClientRect(); px = (e.clientX - q.left) / q.width * 2 - 1; py = (e.clientY - q.top) / q.height * 2 - 1; canvas.style.cursor = hit(e) ? 'pointer' : ''; });
     canvas.addEventListener('pointerleave', () => { px = py = 0; });
@@ -173,31 +174,34 @@ const Stage = (() => {
     let b; try { b = base(canvas); } catch (e) { return null; }
     const { r, scene, cam, sun } = b; sun.position.set(-3, 9, 7);
     let group = null, raf = 0, bits = [], T0 = 0;
-    const geos = [new T.BoxGeometry(.3, .3, .3), new T.CylinderGeometry(.2, .2, .07, 20), null, new T.OctahedronGeometry(.2)];
+    const geos = [new T.BoxGeometry(.26, .26, .26), new T.CylinderGeometry(.2, .2, .07, 20), null, null, null];
     function stop() { cancelAnimationFrame(raf); raf = 0; if (group) { scene.remove(group); group = null; } bits = []; }
-    // heroes: colours of the winning pieces. lost: true tips them over instead.
-    function play({ heroes, palette, lost, onLand }) {
+    // heroes: colour and kind of the winning pieces. lost: true tips them over instead.
+    // art: the game's drawing, which rains down on a win. prop: what lands on everyone when the game wins.
+    function play({ heroes, palette, lost, onLand, art, prop }) {
       stop(); group = new T.Group(); scene.add(group);
       const w = canvas.clientWidth, h = canvas.clientHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
-      geos[2] ||= meepleGeo().clone().scale(.2, .2, .2);
+      geos[2]?.dispose(); geos[2] = bodyGeo(Meeple.has(heroes[0]?.kind)).clone().scale(.2, .2, .2); geos[3]?.dispose(); geos[3] = geos[4] = bodyGeo(Meeple.any(art)).clone().translate(0, -.9, 0).scale(.27, .27, .27); const artMat = new T.MeshStandardMaterial({ color: Meeple.kinds[Meeple.any(art)].color || '#ffc61a', roughness: .5 });
       const n = heroes.length, gap = 1.75, f = Math.tan(cam.fov * Math.PI / 360), two = n > 3 && w < h, front = two ? Math.ceil(n / 2) : n, UP = 2.3; // a crowd on a phone stands in two rows
       if (two) { const s = new T.Mesh(new T.BoxGeometry((n - front) * gap + .5, UP, 1.2), new T.MeshStandardMaterial({ color: '#fff', roughness: .8 })); s.position.set(0, UP / 2, -1.7); s.receiveShadow = s.castShadow = true; group.add(s); }
       const dist = Math.max((front * gap + 1.7) / 2 / f / cam.aspect, (two ? 6.4 : 5.4) / 2 / f);
-      const ms = heroes.map((c, i) => { const m = meeple(c), g = new T.Group(); g.add(m); const back = i >= front, m0 = back ? n - front : front, k = back ? i - front : i; g.position.set((k - (m0 - 1) / 2) * gap, 9 + i * 1.1, back ? -1.6 : 0); group.add(g); return { g, m, fl: back ? UP : 0, vy: -6, q: 0, qv: 0, landed: false, tip: 0, tv: 0 }; });
+      const ms = heroes.map((c, i) => { const m = piece(c.hex, c.kind), g = new T.Group(); g.add(m); const back = i >= front, m0 = back ? n - front : front, k = back ? i - front : i; g.position.set((k - (m0 - 1) / 2) * gap, 9 + i * 1.1, back ? -1.6 : 0); group.add(g); return { g, m, fl: back ? UP : 0, vy: -6, q: 0, qv: 0, landed: false, tip: 0, tv: 0 }; });
       const N = lost ? 0 : 110, mats = palette.map(c => new T.MeshStandardMaterial({ color: c, roughness: .5 }));
-      for (let i = 0; i < N; i++) { const m = new T.Mesh(geos[i % 4], mats[i % mats.length]); m.visible = false; m.castShadow = i % 3 === 0; group.add(m); bits.push({ m, v: new T.Vector3(), w: new T.Vector3(), on: false }); }
+      for (let i = 0; i < N; i++) { const m = new T.Mesh(geos[i % 5], i % 5 > 2 && i % 2 ? artMat : mats[i % mats.length]); m.visible = false; m.castShadow = i % 3 === 0; group.add(m); bits.push({ m, v: new T.Vector3(), w: new T.Vector3(), on: false }); }
+      let P = null; if (lost && prop) { P = { m: piece(Meeple.kinds[prop].color, prop), y: 13, vy: 0, hit: false }; P.m.scale.setScalar(1.3); P.m.position.set(0, 13, 1.7); P.m.rotation.z = .3; group.add(P.m); }
       let shake = 0, last = 0, t = 0, landed = 0, rain = 0;
       const burst = x => { const k = Math.ceil(N * .6 / n); for (const p of bits.filter(p => !p.on).slice(0, k)) {
         p.on = p.m.visible = true; const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 5;
         p.m.position.set(x + Math.cos(a) * .5, .2, Math.sin(a) * .4); p.v.set(Math.cos(a) * s, 5 + Math.random() * 7, Math.sin(a) * s * .55); p.w.set(Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6); } };
       const step = dt => {
         t += dt;
+        if (P && t > 1) { P.vy -= 30 * dt; P.y += P.vy * dt; if (P.y <= .02) { P.y = .02; if (!P.hit) { P.hit = true; shake = .9; onLand && onLand(-1); } P.vy *= -.22; } P.m.position.y = P.y; P.m.rotation.z += ((P.hit ? .08 : .3) - P.m.rotation.z) * Math.min(1, dt * 8); }
         for (const o of ms) {
           o.vy -= 34 * dt; o.g.position.y += o.vy * dt;
           if (o.g.position.y <= o.fl) { if (o.vy < -3) { o.qv -= o.landed ? 2.5 : 7; if (!o.landed) { o.landed = true; landed++; shake = .34; burst(o.g.position.x); onLand && onLand(landed - 1); } o.vy *= -.27; } else o.vy = 0; o.g.position.y = o.fl; }
           o.qv += (-o.q * 230 - o.qv * 13) * dt; o.q += o.qv * dt; const q = Math.max(-.45, Math.min(.35, o.q));
           o.m.scale.set(1.12 * (1 - q * .5), 1.12 * (1 + q), 1.12 * (1 - q * .5));
-          if (lost && t > 1.5) { o.tv += (4 + o.tip * 9) * dt; o.tip = Math.min(1.5, o.tip + o.tv * dt); if (o.tip >= 1.5) o.tv *= -.3; o.m.rotation.x = -o.tip; }
+          if (lost && (P ? P.hit : t > 1.5)) { o.tv += (4 + o.tip * 9) * dt; o.tip = Math.min(1.5, o.tip + o.tv * dt); if (o.tip >= 1.5) o.tv *= -.3; o.m.rotation.x = -o.tip; }
           else if (!lost && landed === n) o.m.rotation.y = Math.sin((t - 1) * 1.1) * .34;
         }
         if (!lost && landed === n && t < 5) { rain += dt * 14; while (rain > 1) { rain--; const p = bits.find(p => !p.on); if (!p) break; p.on = p.m.visible = true; p.m.position.set((Math.random() - .5) * 11, 7, (Math.random() - .5) * 4 - .5); p.v.set(0, -1, 0); p.w.set(Math.random() * 6, Math.random() * 6, 0); } }

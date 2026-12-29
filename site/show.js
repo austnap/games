@@ -4,11 +4,12 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const say = s => esc(s).replace(/\//g, '/<wbr>'); // a name on screen: may wrap after a slash
 const COLORS = {
   red: ['Red', '#d92f26', '#fff'], blue: ['Blue', '#1f5bd8', '#fff'], yellow: ['Yellow', '#ffc61a', '#1d1420'], green: ['Green', '#17814a', '#fff'], purple: ['Purple', '#7a39c4', '#fff'],
-  orange: ['Orange', '#f58220', '#1d1420'], pink: ['Pink', '#f27aae', '#1d1420'], teal: ['Teal', '#0b7f8c', '#fff'], bone: ['Bone', '#e8dfd0', '#1d1420'], black: ['Black', '#3a2f3d', '#fff'] };
+  orange: ['Orange', '#f58220', '#1d1420'], pink: ['Pink', '#f27aae', '#1d1420'], teal: ['Teal', '#0b7f8c', '#fff'], bone: ['Bone', '#e8dfd0', '#1d1420'], black: ['Black', '#3a2f3d', '#fff'],
+  sky: ['Sky', '#4fb3e8', '#1d1420'], coral: ['Coral', '#ff7a66', '#1d1420'], lime: ['Lime', '#a3cf2b', '#1d1420'], brown: ['Brown', '#8a5230', '#fff'], slate: ['Slate', '#6f7b8a', '#fff'] };
 const col = p => COLORS[p?.color] || COLORS.black;
 const pv = p => `--p:${col(p)[1]};--o:${col(p)[2]};--p2:${col(p)[2] === '#fff' ? '#1d1420' : '#fff'}`;
-const mp = p => Meeple.svg(col(p)[1] === undefined ? '#888' : col(p)[1]);
-const face = (p, on) => `<span class="faces">${p.map(q => Meeple.svg(on ? col(q)[2] : col(q)[1])).join('')}</span>`;
+const mp = p => Meeple.svg(col(p)[1], p?.kind);
+const face = (p, on) => `<span class="faces">${p.map(q => Meeple.svg(on ? col(q)[2] : col(q)[1], q.kind)).join('')}</span>`;
 const list = a => a.length < 3 ? a.join(' & ') : a.slice(0, -1).join(', ') + ' & ' + a[a.length - 1];
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
@@ -23,6 +24,7 @@ const Sound = (() => {
     whoosh: () => play(t => noise(t, .45, .22, 300, 3500)),
     thump: () => play(t => { const o = tone(120, t, .4, .6, 'sine', 900); o.frequency.exponentialRampToValueAtTime(38, t + .3); noise(t, .09, .25, 1800, 400); }),
     fanfare: () => play(t => [[0, [196, 294, 392]], [.17, [196, 294, 392]], [.34, [262, 392, 523, 659]]].forEach(([d, c], i) => c.forEach(f => { tone(f, t + d, i === 2 ? 1.1 : .13, .055); tone(f * 1.005, t + d, i === 2 ? 1.1 : .13, .04); }))),
+    boom: () => play(t => { noise(t, 1.1, .9, 900, 60); const o = tone(90, t, 1, .8, 'sine', 700); o.frequency.exponentialRampToValueAtTime(24, t + .9); }),
     hit: () => play(t => { noise(t, .3, .2, 500, 4000);[262, 330, 392].forEach(f => tone(f, t + .1, .5, .05)); }),
     crown: () => play(t => [784, 988, 1319].forEach((f, i) => tone(f, t + i * .07, .22, .07, 'triangle', 5000))),
     sad: () => play(t => [294, 277, 262, 247].forEach((f, i) => tone(f, t + i * .28, i === 3 ? .9 : .24, .09, 'sawtooth', 900))),
@@ -53,16 +55,17 @@ const Reveal = (() => {
     const { play, game, by } = o, box = $('reveal'), slow = calm.matches ? 0 : 1;
     ending = o.onEnd; open = true; document.body.style.overflow = 'hidden';
     const winS = play.sides.filter(s => s.win), lost = !winS.length, W = (lost ? play.sides : winS).flatMap(s => s.players).map(by).filter(Boolean);
-    const names = o.title || (lost ? 'The game wins' : list(W.map(p => p.name))), lead = lost ? { color: 'black' } : W[0], hex = col(lead)[1];
+    const names = o.title || (lost ? 'The game wins' : list(W.map(p => p.name))), lead = lost ? { color: 'black' } : W[0], F = o.flood, hex = F ? F[0] : col(lead)[1];
+    const back = W.length === 1 && !lost && !o.title && W[0].nick || names; // one winner with a nickname gets it shouted behind them
     const best = winS[0], num = s => typeof s?.score === 'number', loseS = play.sides.filter(s => !s.win), low = game.scoring === 'low';
     const second = loseS.filter(num).sort((a, b) => low ? a.score - b.score : b.score - a.score)[0];
     const line = o.line ? o.line : lost ? `${list(W.map(p => p.name))} lost to ${game.name}` : game.mode === 'coop' ? `Beat ${game.name} together` :
-      `${winS.length > 1 ? 'Tied at the top of' : W.length > 1 ? 'Win' : 'Wins'} ${game.name}` + (num(best) ? second ? `, ${best.score} to ${second.score}` : ` with ${best.score}` : '');
+      (winS.length > 1 ? `Tied at the top of ${game.name}` : o.verb ? o.verb[W.length > 1 ? 1 : 0].replace(/^./, c => c.toUpperCase()) : `${W.length > 1 ? 'Win' : 'Wins'} ${game.name}`) + (num(best) ? second ? `, ${best.score} to ${second.score}` : ` with ${best.score}` : '');
     const alt = W[1] && !lost ? col(W[1])[1] : '#fff';
-    box.style.cssText = pv(lead);
+    box.style.cssText = F ? `--p:${F[0]};--o:${F[1]};--p2:${F[1] === '#fff' ? '#1d1420' : '#fff'}` : pv(lead);
     const kind = o.kind ?? (slow ? Math.floor(Math.random() * 3) : 0), B = o.pic && slow ? 1050 : 0, mix = ['#fff', '#1d1420', hex];
     box.innerHTML = `${B ? `<div class="slam" style="--t:${o.tint}"><div>${o.pic}</div></div>` : ''}<div class="${['bars', 'rings', 'blocks'][kind]} wipe">${Array.from({ length: [8, 4, 60][kind] }, () => `<i></i>`).join('')}</div>
-      <div class="rows">${Array.from({ length: 5 }, () => `<div>${esc((names + '  ').repeat(names.length > 14 ? 4 : 8))}</div>`).join('')}</div>
+      <div class="rows">${Array.from({ length: 5 }, () => `<div>${esc((back + '  ').repeat(back.length > 14 ? 4 : 8))}</div>`).join('')}</div>
       <canvas></canvas><div class="title">${say(names)}</div><div class="third">${esc(line)}</div><button class="skip" type="button">Skip</button>`;
     box.hidden = false;
     if (B) { const s = box.querySelector('.slam'), p = s.firstChild; s.animate([{ clipPath: 'circle(0 at 50% 50%)' }, { clipPath: 'circle(120% at 50% 50%)' }], { duration: 380, easing: ez }); p.animate([{ transform: 'scale(4) rotate(-28deg)', opacity: 0 }, { transform: 'scale(1) rotate(4deg)', opacity: 1, offset: .32, easing: 'ease-out' }, { transform: 'scale(1.12) rotate(2deg)', offset: .4 }, { transform: 'scale(1.04) rotate(3deg)', offset: .8, easing: 'ease-in' }, { transform: 'scale(.2) rotate(40deg)' }], { duration: 1150, fill: 'both' });
@@ -80,8 +83,8 @@ const Reveal = (() => {
       const rows = box.querySelector('.rows'); rows.style.opacity = 1;
       if (slow) [...rows.children].forEach((r, i) => r.animate([{ transform: `translateX(${i % 2 ? -34 : -4}%)` }, { transform: `translateX(${i % 2 ? -4 : -34}%)` }], { duration: 26000, iterations: Infinity, direction: 'alternate' }));
       scene = Stage.ok && Stage.reveal(box.querySelector('canvas'));
-      const boom = i => { if (lost) { Sound.thump(); if (!i) at(900, Sound.sad); } else { Sound.thump(); if (!i) at(180, Sound.fanfare); } };
-      if (scene) scene.play({ heroes: W.slice(0, 10).map(p => col(p)[1]), palette: [alt, '#fff', '#ffc61a', '#1d1420', ...W.map(p => col(p)[1])], lost, onLand: boom }); else boom(0);
+      const boom = i => { if (i < 0) { o.boom ? Sound.boom() : Sound.thump(); if (o.boom && slow) { const f = document.createElement('div'); f.className = 'flash'; box.append(f); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: 'ease-out' }).finished.then(() => f.remove()).catch(() => {}); } at(700, Sound.sad); } else if (lost && o.prop) Sound.thump(); else if (lost) { Sound.thump(); if (!i) at(900, Sound.sad); } else { Sound.thump(); if (!i) at(180, Sound.fanfare); } };
+      if (scene) scene.play({ heroes: W.slice(0, 10).map(p => ({ hex: col(p)[1], kind: p.kind })), palette: [alt, '#fff', '#ffc61a', '#1d1420', ...W.map(p => col(p)[1])], lost, onLand: boom, art: o.art, prop: o.prop }); else boom(0);
     });
     at(B + 1500 * slow, () => {
       title.style.opacity = third.style.opacity = 1;
@@ -99,7 +102,7 @@ const Reveal = (() => {
     let t = slow ? B + 4300 : 3000;
     for (const [p, a, v, s, h, was] of cards.slice(0, 3)) {
       at(t, () => { const from = was?.[0] && was[0] !== p ? was[0] : null, c = document.createElement('div'); c.className = 'card'; c.style.cssText = pv(p);
-        if (p.fire) c.classList.add('hotcard'); c.innerHTML = `${p.fire ? Motion.flames() : ''}<div class="t">${esc(a)}</div><div class="v num">${esc(v)}</div><div class="faces" style="--n:${(h || [p]).length}">${(h || [p]).map(q => Meeple.svg(p.fire ? col(q)[2] === '#fff' ? '#fff' : col(q)[1] : col(q)[2])).join('')}</div><div class="s">${esc(s)}</div>`;
+        if (p.fire) c.classList.add('hotcard'); c.innerHTML = `${p.fire ? Motion.flames() : ''}<div class="t">${esc(a)}</div><div class="v num">${esc(v)}</div><div class="faces" style="--n:${(h || [p]).length}">${(h || [p]).map(q => Meeple.svg(p.fire ? col(q)[2] === '#fff' ? '#fff' : col(q)[1] : col(q)[2], q.kind)).join('')}</div><div class="s">${esc(s)}</div>`;
         const put = () => { box.querySelector('.skip').before(c); Sound.hit(); if (slow) { Motion.count(c.querySelector('.v'), 0, 600, 260); setTimeout(() => c.isConnected && Motion.burst(c, innerWidth / 2, innerHeight * .45, ['#fff', '#ffc61a', '#1d1420', col(p)[1]], 30, 1.7), 520); [...c.querySelectorAll('.faces .mp')].forEach((m, i) => m.animate([{ transform: 'none' }, { transform: 'translateY(-34px) rotate(-10deg)', offset: .4 }, { transform: 'scale(1.15,.84)', offset: .75 }, { transform: 'none' }], { duration: 620, delay: 520 + i * 120, iterations: 3 })); c.animate(WIPE, { duration: 520, easing: ez, fill: 'forwards' }); c.querySelector('.v').animate([{ transform: 'scale(2.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: 300, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'backwards' }); } else c.style.clipPath = 'none'; };
         if (from) { const w = document.createElement('div'); w.className = 'card'; w.style.cssText = pv(from); box.querySelector('.skip').before(w); slow ? w.animate(WIPE, { duration: 420, easing: ez, fill: 'forwards' }) : w.style.clipPath = 'none'; at(260, put); } else put(); });
       t += slow ? 2500 : 3000;
@@ -108,7 +111,7 @@ const Reveal = (() => {
       timers.forEach(clearTimeout); timers = []; if (o.auto) return close();
       const e = document.createElement('div'); e.className = 'end';
       const rows = play.sides.slice().sort((a, b) => (b.win - a.win) || (low ? (a.score ?? 1e9) - (b.score ?? 1e9) : (b.score ?? -1e9) - (a.score ?? -1e9)));
-      e.innerHTML = `<h2 tabindex="-1">${say(names)}</h2><ol>${(o.rows || rows).map(s => { const ps = s.players.map(by).filter(Boolean); return `<li style="${pv(ps[0])}">${Meeple.svg(col(ps[0])[2])}<span>${say(list(ps.map(p => p.name)))}</span><span class="num">${s.score ?? ''}</span><span></span></li>`; }).join('')}</ol><div class="acts"><button class="go" type="button">Done</button><button class="re" type="button">Play again</button></div>`;
+      e.innerHTML = `<h2 tabindex="-1">${say(names)}</h2><ol>${(o.rows || rows).map(s => { const ps = s.players.map(by).filter(Boolean); return `<li style="${pv(ps[0])}">${Meeple.svg(col(ps[0])[2], ps[0]?.kind)}<span>${say(list(ps.map(p => p.name)))}</span><span class="num">${s.score ?? ''}</span><span></span></li>`; }).join('')}</ol><div class="acts"><button class="go" type="button">Done</button><button class="re" type="button">Play again</button></div>`;
       e.querySelector('.go').onclick = () => { close(); };
       e.querySelector('.re').onclick = () => { close(); o.onRematch && o.onRematch(); };
       e.onclick = ev => ev.stopPropagation(); box.append(e); slow ? e.animate(WIPE, { duration: 500, easing: ez, fill: 'forwards' }).finished.then(() => scene?.stop()).catch(() => {}) : e.style.clipPath = 'none';
