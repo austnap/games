@@ -315,3 +315,5 @@ button,a,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 @media(max-width:620px){.hs button{grid-template-columns:5em auto minmax(0,1fr) auto;column-gap:8px}.hs .d{font-size:14px}}
 .hs .d small{display:block;font-size:13px;font-weight:600;margin-top:2px}
 .tops .d strong{color:var(--ink);font-size:22px;font-weight:900}
+#pc{align-content:flex-start;align-items:flex-start}#pc .chip{height:48px;min-height:48px;max-width:100%}#pc .chip.nw{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:44px}
+.pt{grid-auto-rows:1fr}.pt .tl>button:first-child,.pt div.ot{height:100%;min-height:104px;padding:19px 4px;align-content:center;position:relative}.pt .tl small{position:absolute;left:4px;right:4px;bottom:4px;margin:0;text-align:center;font-size:13px;line-height:15px}
