@@ -345,3 +345,6 @@ button,a,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 #lastp{cursor:pointer}
 @media(max-width:700px){#look{padding:12px}.pcd{grid-template-columns:minmax(0,1fr);padding:10px;min-height:0}.pcf{grid-template-rows:min(62vw,34dvh) auto}.pci>.pic{max-height:min(50vw,28dvh)}.pci>.nopic{height:min(48vw,26dvh);width:130px}.pcf h2{font-size:26px;padding:12px 14px 14px}.pcb{padding:12px 6px 4px}.pct{height:104px}.stp{width:80px;height:97px;padding:8px}.stp .mp,.stp svg{width:62px;height:62px}.stp .two .mp{width:42px;height:42px}.pmk{width:150px;margin-right:-36px;margin-top:8px}.pcx>*{padding:0 14px}}
 .pcd:focus{outline:0}.pci>button:focus-visible{outline-offset:-5px;outline-color:#fff}
+/* With a photo, the box sits on its corner like a sticker */
+.ph1 .pci>:is(.pic,.nopic){position:absolute;z-index:1;right:16px;bottom:-34px;pointer-events:none;width:auto;height:auto;max-width:150px;max-height:150px;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(3px 5px 6px #0006)}.ph1 .pci>.nopic{width:96px;height:126px;font-size:14px}.ph1 h2{padding-right:180px;min-height:66px}
+@media(max-width:700px){.ph1 .pci>:is(.pic,.nopic){right:12px;bottom:-30px;max-width:104px;max-height:112px}.ph1 .pci>.nopic{width:76px;height:98px}.ph1 h2{padding-right:128px;font-size:23px}}
