@@ -9,7 +9,7 @@ New visitors get a landing page where they can search for games before signing i
 | Path | What it is |
 |---|---|
 | `site/` | The whole site. Every push to `main` puts it on GitHub Pages |
-| `site/app.js`, `stats.js`, `show.js`, `stage.js`, `motion.js`, `critters.js` (player characters), `themes.js` (each game's look and words), `catalog.js` (games people can pick, chosen by number of ratings on BoardGameGeek) | The app. Shared with the claude.ai version |
+| `site/app.js`, `stats.js`, `show.js`, `stage.js`, `motion.js`, `critters.js` (player characters), `postcard.js` (the picture that gets shared), `themes.js` (each game's look and words), `catalog.js` (games people can pick, chosen by number of ratings on BoardGameGeek) | The app. Shared with the claude.ai version |
 | `site/firebase-config.js` | Firebase settings and the list of editors (as email hashes), plus the host's name |
 | `site/firebase-runtime.js` | Stands in for claude.ai's storage using Firebase |
 | `site/pieces.js`, `site/pieces/` | Turns the player drawings into 3D, plus ready-made pictures of each piece in every color |

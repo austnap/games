@@ -82,7 +82,7 @@ const Reveal = (() => {
     at(B + 620 * slow, () => {
       const rows = box.querySelector('.rows'); rows.style.opacity = 1;
       if (slow) [...rows.children].forEach((r, i) => r.animate([{ transform: `translateX(${i % 2 ? -34 : -4}%)` }, { transform: `translateX(${i % 2 ? -4 : -34}%)` }], { duration: 26000, iterations: Infinity, direction: 'alternate' }));
-      scene = Stage.ok && Stage.reveal(box.querySelector('canvas'));
+      scene = Stage.ok && Stage.reveal(box.querySelector('canvas')) || null;
       const boom = i => { if (i < 0) { o.boom ? Sound.boom() : Sound.thump(); if (o.boom && slow) { const f = document.createElement('div'); f.className = 'flash'; box.append(f); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: 'ease-out' }).finished.then(() => f.remove()).catch(() => {}); } at(700, Sound.sad); } else if (lost && o.prop) Sound.thump(); else if (lost) { Sound.thump(); if (!i) at(900, Sound.sad); } else { Sound.thump(); if (!i) at(180, Sound.fanfare); } };
       if (scene) scene.play({ heroes: o.podium?.length > 1 ? o.podium.filter(q => q.who.length).sort((a, b) => a.place - b.place).map(q => ({ hex: col(q.who[0])[1], kind: q.who[0].kind, step: q.place })) : W.slice(0, 10).map(p => ({ hex: col(p)[1], kind: p.kind })), palette: [alt, '#fff', '#ffc61a', '#1d1420', ...W.map(p => col(p)[1])], lost, onLand: boom, art: o.art, prop: o.prop }); else boom(0);
     });
@@ -111,8 +111,9 @@ const Reveal = (() => {
       timers.forEach(clearTimeout); timers = []; if (o.auto) return close();
       const e = document.createElement('div'); e.className = 'end';
       const rows = play.sides.filter(s => s.players.some(by)).sort((a, b) => (b.win - a.win) || (a.place || 9) - (b.place || 9) || (low ? (a.score ?? 1e9) - (b.score ?? 1e9) : (b.score ?? -1e9) - (a.score ?? -1e9)));
-      e.innerHTML = `<h2 tabindex="-1">${say(names)}</h2><ol>${(o.rows || rows).map(s => { const ps = s.players.map(by).filter(Boolean); return `<li style="${pv(ps[0])}">${Meeple.svg(col(ps[0])[2], ps[0]?.kind)}<span>${say(list(ps.map(p => p.name)))}</span><span class="num">${s.score ?? ['', '1st', '2nd', '3rd'][s.place || 0]}</span><span></span></li>`; }).join('')}</ol><div class="acts"><button class="go" type="button">Done</button><button class="re" type="button">Play again</button></div>`;
+      e.innerHTML = `<h2 tabindex="-1">${say(names)}</h2><ol>${(o.rows || rows).map(s => { const ps = s.players.map(by).filter(Boolean); return `<li style="${pv(ps[0])}">${Meeple.svg(col(ps[0])[2], ps[0]?.kind)}<span>${say(list(ps.map(p => p.name)))}</span><span class="num">${s.score ?? ['', '1st', '2nd', '3rd'][s.place || 0]}</span><span></span></li>`; }).join('')}</ol><div class="acts"><button class="go" type="button">Done</button>${o.onPostcard ? '<button class="pc" type="button">Postcard</button>' : ''}${o.onScores ? '<button class="sc" type="button">Score card</button>' : ''}<button class="re" type="button">Play again</button></div>`;
       e.querySelector('.go').onclick = () => { close(); };
+      for (const [c, f] of [['.pc', o.onPostcard], ['.sc', o.onScores]]) { const b = e.querySelector(c); if (b) b.onclick = () => { close(); f(); }; }
       e.querySelector('.re').onclick = () => { close(); o.onRematch && o.onRematch(); };
       e.onclick = ev => ev.stopPropagation(); box.append(e); slow ? e.animate(WIPE, { duration: 500, easing: ez, fill: 'forwards' }).finished.then(() => scene?.stop()).catch(() => {}) : e.style.clipPath = 'none';
       box.onclick = null; e.querySelector('h2').focus({ preventScroll: true });
