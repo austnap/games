@@ -2,7 +2,7 @@
 // Used live on the podium and in the winner reveal, and once ahead of time to make the pictures in pieces/.
 window.Pieces = (() => {
   const T = window.THREE; if (!T) return null;
-  const LO = -6, SPAN = 112, geos = {}; let N = 120, S = N / SPAN, pad = null;
+  const made3 = {}, LO = -6, SPAN = 112, geos = {}; let N = 120, S = N / SPAN, pad = null;
   const trace = (x, s) => { if (typeof s === 'string') return new Path2D(s); const p = new Path2D(); if (s[0] === 'e') p.ellipse(s[1], s[2], s[3], s[4], s[5] || 0, 0, Math.PI * 2); else { Meeple.limb(s).forEach(([a, b], i) => i ? p.lineTo(a, b) : p.moveTo(a, b)); p.closePath(); } return p; };
   const detail = n => { N = n; S = N / SPAN; const c = document.createElement('canvas'); c.width = c.height = N + 1; pad = c.getContext('2d', { willReadFrequently: true }); }; detail(120);
   // Exact distance to the nearest marked cell, one row and column at a time
@@ -54,6 +54,14 @@ window.Pieces = (() => {
     if (K.metal) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = color; x.fillRect(0, size - 5, 5, 5); } // seen from behind it's all cape
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
   }
-  function piece(color, kind, size) { const m = new T.Mesh(geo(kind), new T.MeshPhysicalMaterial({ map: skin(kind, color, size), roughness: .42, clearcoat: Meeple.kinds[kind].metal ? 1 : .5, clearcoatRoughness: Meeple.kinds[kind].metal ? .12 : .28 })); m.castShadow = m.receiveShadow = true; return m; }
+  // A piece that someone made as a real 3D model: unpack it once, each part in its own color
+  function model(M) {
+    const b = Uint8Array.from(atob(M.data), c => c.charCodeAt(0)).buffer, n = M.verts, P = new Int16Array(b, 0, n * 3), I = new Uint16Array(b, n * 6, M.tris * 3), Q = new Int8Array(b, n * 6 + M.tris * 6, n * 3), g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(Float32Array.from(P, v => v / M.scale), 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Float32Array.from(Q, v => v / 127), 3)); g.setAttribute('color', new T.Float32BufferAttribute(M.parts.flatMap(([k, c]) => Array.from({ length: k }, () => c)).flat(), 3)); g.setIndex(new T.BufferAttribute(I, 1)); return g;
+  }
+  function piece(color, kind, size) {
+    const M = window.PIECE_MODELS?.[kind]; if (M) { const m = new T.Mesh(made3[kind] ||= model(M), new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .36, metalness: .1, clearcoat: .5, clearcoatRoughness: .25 })); m.castShadow = m.receiveShadow = true; return m; }
+    const m = new T.Mesh(geo(kind), new T.MeshPhysicalMaterial({ map: skin(kind, color, size), roughness: .42, clearcoat: Meeple.kinds[kind].metal ? 1 : .5, clearcoatRoughness: Meeple.kinds[kind].metal ? .12 : .28 })); m.castShadow = m.receiveShadow = true; return m;
+  }
   return { piece, geo, detail };
 })();
