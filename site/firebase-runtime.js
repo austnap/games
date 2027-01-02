@@ -10,7 +10,8 @@
  * haven't signed in get the landing page, unless they followed a link to a game.
  *
  * Box pictures people add for listed games are shared: covers/{game} holds the
- * picture and coverlist/{game} is the light index everyone loads.
+ * picture and coverlist/{game} is the light index everyone loads. Games nobody
+ * has added one for use the picture that comes with the site (boxart.js).
  */
 (() => {
   const CFG = window.HL_FIREBASE || {}, root = document.documentElement, cache = {}, pending = {};
@@ -56,7 +57,7 @@
   const keepIdx = () => { try { localStorage[IDX] = JSON.stringify(idx); } catch {} }, note = (k, d, t) => { if (d.gone) delete idx.l[k]; else idx.l[k] = { n: String(d.name || k).slice(0, 60), c: /^#[0-9a-f]{6}$/.test(d.tint) ? d.tint : null, t }; };
   const batchOf = (k, a, b) => { const w = fs.batch(); a ? w.set(fs.doc('covers/' + k), a) : w.delete(fs.doc('covers/' + k)); w.set(fs.doc('coverlist/' + k), { ...b, by: user.uid, at: firebase.firestore.FieldValue.serverTimestamp() }); return w.commit().catch(fail); };
   Object.assign(HL, {
-    cover: k => idx.l[k] ? cache['cv-' + k] || '/_blob/cv-' + k : '', coverTint: k => idx.l[k]?.c, coverCount: () => Object.keys(idx.l).length, coverList: () => Object.values(idx.l).sort((a, b) => b.t - a.t).map(x => ({ name: x.n, tint: x.c })),
+    cover: k => idx.l[k] ? cache['cv-' + k] || '/_blob/cv-' + k : BoxArt[k] ? `./boxes/list/${k}.webp` : '', coverTint: k => idx.l[k] ? idx.l[k].c : BoxArt[k], coverCount: () => Object.keys(idx.l).length, coverList: () => Object.values(idx.l).sort((a, b) => b.t - a.t).map(x => ({ name: x.n, tint: x.c })),
     covers: async () => { await ready; const q = await fs.collection('coverlist').where('at', '>', firebase.firestore.Timestamp.fromMillis(idx.t)).get(); q.forEach(d => { const v = d.data(), t = v.at.toMillis(); note(d.id, v, t); idx.t = Math.max(idx.t, t); }); keepIdx(); },
     share: async (name, blob, tint) => { const k = slug(name), data = await small(blob, 380 * 1024); await batchOf(k, { data }, { name: name.slice(0, 60), tint: tint || '' }); cache['cv-' + k] = data; note(k, { name, tint }, Date.now()); keepIdx(); },
     unshare: async name => { const k = slug(name); await batchOf(k, null, { name: name.slice(0, 60), tint: '', gone: true }); delete cache['cv-' + k]; delete idx.l[k]; keepIdx(); }

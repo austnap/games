@@ -15,6 +15,7 @@ New visitors get a landing page where they can search for games before signing i
 | `site/pieces.js`, `site/pieces/` | Turns the player drawings into 3D, plus ready-made pictures of each piece in every color |
 | `site/space.js` | Carter's own 3D design, the Armored Space Meeple. It keeps its own colors, so it has one picture (`site/pieces/space.webp`) |
 | `site/boxes/` | Box pictures. New ones added on the site go in the database |
+| `site/boxes/list/`, `site/boxart.js` | Box pictures for the games in `catalog.js`, and each box's main color. Most are the real cover turned into an angled 3D box, and the title on the side is added |
 | `firestore.rules` | Who can read and write. Paste into Firebase after any change |
 
 ## Setup
